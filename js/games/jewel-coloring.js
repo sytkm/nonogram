@@ -175,7 +175,19 @@ function renderJewels(context) {
 imageGames.set('jewel-coloring',{
     name:'ジュエルカラーリング',guide:'同色のかたまりを選び、置き場か同じ色の空いた土台に移します。',
     limit:30,colors:15,
-    sample:() => sampleImage(['1122','1122','3344','3344']),
+    // チューリップの自作サンプル。
+    sample:() => sampleImage([
+        '0000000000',
+        '0010000100',
+        '0011001100',
+        '0011111100',
+        '0011111100',
+        '0001111000',
+        '0000330000',
+        '0033333300',
+        '0000330000',
+        '0000330000',
+    ]),
     prepare:prepareJewels,
     initial:context => ({board:context.initialBoard.slice(),tray:Array(jewelSlots).fill(0),selection:null}),
     options:context => ({board:context.initialBoard, slots:jewelSlots}),
