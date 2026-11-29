@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const loadGame = require('./helpers/image-game.cjs');
 
-for (const id of ['picture-pieces','jewel-coloring','color-stream','picture-memory']) {
+for (const id of ['picture-pieces','pixel-jewel','color-stream','picture-memory']) {
     test(id+'は縦・横100マス、共有の復元、101マスの拒否に対応する',async () => {
         const api = loadGame(id);
         const rows = (width,height) => Array.from({length:height},(_,y) =>

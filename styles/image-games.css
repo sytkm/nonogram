@@ -52,12 +52,16 @@
 .pixel-jewel-page #game-actions > :is(#game-share, #game-reset) { display: none; }
 .pixel-jewel-page .extra-page { padding-top: .75rem; }
 .extra-board-window { max-height: min(60dvh,38rem); }
-.jewel-board-window { margin-block: .7rem .35rem; }
-.jewel-grid { min-width: calc(var(--columns) * 1.34rem); }
+.jewel-stage { position: relative; }
+.jewel-board-window { height: min(52dvh, calc(var(--jewel-rows) * 2.75rem), max(13rem, 88vw)); margin-block: .7rem .35rem; padding: 0; }
+.jewel-stage + .board-zoom { margin-block: .55rem; }
+.jewel-grid { min-width: 0; touch-action: none; }
 .jewel-grid .extra-cell,
 .jewel-tray .extra-cell { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid #746a5b85; border-radius: .14rem; }
 .jewel-tray { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: .14rem; margin-block: .7rem; padding: .29rem; max-width: 32.5rem; background: var(--ui-subtle); border: 1px solid var(--ui-rule); border-radius: .27rem; }
-.jewel-empty { background: linear-gradient(#20201f31,#20201f31), var(--cell); box-shadow: inset 0 1px 3px #20201f55; }
+.jewel-socket { position: absolute; inset: 11%; display: grid; place-items: center; border-radius: 23%; background: #62605c; color: #fff; box-shadow: inset 0 1px 3px #20201f55; pointer-events: none; }
+.jewel-grid .extra-cell { min-height: 0; height: 100%; width: 100%; aspect-ratio: auto; }
+.jewel-grid { grid-auto-rows: minmax(0,1fr); }
 .jewel-chip { inset: 11%; border-radius: 23%; border-color: #30271e80; background:
     conic-gradient(from 45deg at 50% 45%, #ffffff14 0deg 90deg, #21181338 90deg 180deg, #30241924 180deg 270deg, #ffffff4a 270deg),
     var(--cell);
@@ -71,3 +75,6 @@
 .stream-detail .stream-stage { width: max(100%, calc(var(--columns) * .9rem + 2.6rem)); }
 .stream-many-cells .extra-cell { font-size: 0; border: 0; }
 .stream-detail .stream-many-cells .extra-cell { font-size: .65rem; border: 1px solid var(--ui-rule); }
+.jewel-grid.jewel-overview .extra-cell { border: 0; }
+.jewel-overview :is(.jewel-chip,.jewel-socket) { inset: 0; font-size: 0; border: 0; border-radius: 0; box-shadow: none; }
+.jewel-overview .jewel-chip::before { display: none; }

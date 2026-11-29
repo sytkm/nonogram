@@ -6,20 +6,23 @@
     <title>画像で遊ぶパズル</title>
     <link rel="stylesheet" href="styles/start.css">
     <link rel="stylesheet" href="styles/play.css">
-    <link rel="stylesheet" href="styles/image-games.css?v=pixel-jewel">
-    <script defer src="js/puzzle/mosaic-share.js?v=pixel-jewel"></script>
+    <link rel="stylesheet" href="styles/image-games.css?v=pixel-jewel-20">
+    <script defer src="js/puzzle/mosaic-share.js?v=pixel-jewel-20"></script>
     <script defer src="js/puzzle/paint-by-number.js"></script>
     <script defer src="js/board/board-palette.js"></script>
     <script defer src="js/board/board-tools.js"></script>
-    <script defer src="js/board/board-settings.js?v=pixel-jewel"></script>
+    <script defer src="js/board/board-gestures.js"></script>
+    <script defer src="js/board/board-viewport.js"></script>
+    <script defer src="js/board/board-minimap.js"></script>
+    <script defer src="js/board/board-settings.js?v=pixel-jewel-20"></script>
     <script defer src="js/play/play-clock.js"></script>
-    <script defer src="js/games/common.js?v=pixel-jewel"></script>
-    <script defer src="js/games/picture-pieces.js?v=pixel-jewel"></script>
-    <script defer src="js/games/jewel-coloring.js?v=pixel-jewel"></script>
-    <script defer src="js/games/color-stream.js?v=pixel-jewel"></script>
-    <script defer src="js/games/picture-memory.js?v=pixel-jewel"></script>
+    <script defer src="js/games/common.js?v=pixel-jewel-20"></script>
+    <script defer src="js/games/picture-pieces.js?v=pixel-jewel-20"></script>
+    <script defer src="js/games/pixel-jewel.js?v=pixel-jewel-20"></script>
+    <script defer src="js/games/color-stream.js?v=pixel-jewel-20"></script>
+    <script defer src="js/games/picture-memory.js?v=pixel-jewel-20"></script>
     <!-- image-game-scripts -->
-    <script defer src="js/games/page.js?v=pixel-jewel"></script>
+    <script defer src="js/games/page.js?v=pixel-jewel-20"></script>
 </head>
 <body class="image-games">
     <main class="extra-page">
@@ -51,6 +54,21 @@
             </div>
         </section>
         <label id="game-share-fallback" hidden>共有リンク <input id="game-share-url" readonly></label>
+        <template id="pixel-jewel-zoom">
+            <div class="toolbar-group board-zoom" role="group" aria-label="盤面の操作">
+                <button type="button" class="action-link" id="zoom-out" aria-label="盤面を縮小">−</button>
+                <button type="button" class="action-link" id="zoom-in" aria-label="盤面を拡大">＋</button>
+                <button type="button" class="action-link" id="zoom-fit" aria-label="全体を表示">全体</button>
+                <button type="button" class="action-link" id="zoom-standard" aria-label="標準サイズ（1マス44ピクセル）">標準</button>
+                <button type="button" class="action-link" id="toggle-board-minimap" aria-controls="board-minimap" aria-expanded="false">ミニマップ</button>
+            </div>
+            <div id="board-minimap" class="board-minimap" role="group" tabindex="0" aria-label="ミニマップ" aria-description="矢印キーで表示範囲を移動できます。" hidden>
+                <div class="board-minimap-image">
+                    <canvas id="board-minimap-canvas" aria-hidden="true"></canvas>
+                    <span id="board-minimap-frame" aria-hidden="true"></span>
+                </div>
+            </div>
+        </template>
         <dialog id="game-menu" aria-labelledby="game-menu-title">
             <h2 id="game-menu-title">プレイメニュー</h2>
             <div class="toolbar-group" id="game-menu-actions"></div>

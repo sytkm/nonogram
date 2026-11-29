@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const api = require('./helpers/image-game.cjs')('jewel-coloring');
+const api = require('./helpers/image-game.cjs')('pixel-jewel');
 
 test('斜めのつながりを含め、置き場が埋まっても近い順の残りを選択し続ける', () => {
     const data = {width:3,height:3,pixels:[2,0,0,0,2,0,0,0,2]};
@@ -57,4 +57,25 @@ test('置き場は左詰めで同色をまとめ、取り出した色の残り�
     const packed = [2,0,1,2,0,1,0,0,0,0];
     api.groupJewelTray(packed);
     assert.deepEqual(packed,[2,2,1,1,0,0,0,0,0,0]);
+});
+
+test('20枠の問題を新IDで共有し、進捗を含めない', async () => {
+    const data = api.buildGameProblem(api.game,api.sampleImage(['12','00']));
+    const url = new URL(await api.gameShareURL('https://example.org/image-games.html','pixel-jewel',data.problem,api.game.options(data)));
+    const shared = await api.decodePuzzleShare(url.hash,'#game=');
+    assert.equal(shared.id,'pixel-jewel');
+    assert.equal(shared.options.slots,20);
+    assert.equal(shared.state,undefined);
+    const opened = api.buildGameProblem(api.game,shared.problem,shared.options);
+    assert.equal(api.game.initial(opened).tray.length,20);
+});
+
+test('初期の色違いの多くが同じ色のまとまりに入り、20枠を使って解ける', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample());
+    const wrong = data.initialBoard.flatMap((color,i) => color === data.target[i] ? [] : [i]);
+    const grouped = wrong.filter(i => api.gridNeighbors(i,data.width,data.height,true)
+        .some(j => data.initialBoard[j] === data.initialBoard[i] && data.initialBoard[j] !== data.target[j]));
+    assert.ok(grouped.length >= wrong.length*.9);
+    assert.equal(api.game.initial(data).tray.length,20);
+    assert.equal(api.jewelGreedySolves(data,data.initialBoard),true);
 });

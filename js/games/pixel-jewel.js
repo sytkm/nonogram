@@ -1,4 +1,5 @@
-const jewelSlots = 10;
+const jewelSlots = 20;
+const jewelTrayColumns = 10;
 
 function jewelTarget(data) {
     return data.target ?? data.pixels;
@@ -107,37 +108,67 @@ function jewelGreedySolves(data, board) {
     return remaining === 0;
 }
 
+function jewelColorRegions(target,width,height) {
+    const remaining = new Set(target.keys());
+    const colors = new Map();
+    while (remaining.size) {
+        const start = remaining.values().next().value;
+        const color = target[start];
+        const cells = connectedCells(start,width,height,i => remaining.has(i) && target[i] === color,true);
+        cells.forEach(i => remaining.delete(i));
+        if (!colors.has(color)) colors.set(color,{count:0,regions:[]});
+        const group = colors.get(color);
+        group.count += cells.length;
+        group.regions.push({cells, next:0});
+    }
+    for (const group of colors.values()) {
+        group.regions.sort((a,b) => b.cells.length-a.cells.length);
+    }
+    return [...colors.values()];
+}
+
+function groupedJewelSwaps(target,width,height) {
+    const colors = jewelColorRegions(target,width,height);
+    if (colors.length < 2) throw Error('色が2色以上ある画像を選んでください。');
+    const swaps = [];
+    while (true) {
+        colors.sort((a,b) => b.count-a.count);
+        const [a,b] = colors;
+        if (!b.count) return swaps;
+        const x = a.regions[0], y = b.regions[0];
+        const size = Math.min(x.cells.length-x.next,y.cells.length-y.next,jewelSlots);
+        const pairs = [];
+        for (let n=0; n<size; n++) pairs.push([x.cells[x.next++],y.cells[y.next++]]);
+        swaps.push(pairs);
+        a.count -= size;
+        b.count -= size;
+        if (x.next === x.cells.length) a.regions.shift();
+        if (y.next === y.cells.length) b.regions.shift();
+    }
+}
+
 function prepareJewels(pixels,width,height,options) {
     const background = Math.max(...pixels)+1;
     const target = pixels.map(color => color || background);
-    const counts = new Map();
-    target.forEach((color,i) => {
-        if (!color) return;
-        if (!counts.has(color)) counts.set(color,[]);
-        counts.get(color).push(i);
-    });
-    if (counts.size < 2) throw Error('色が2色以上ある画像を選んでください。');
+    const swaps = options?.board ? null : groupedJewelSwaps(target,width,height);
     const board = target.slice();
-    let first;
-    while (true) {
-        const [a,b] = [...counts.values()].sort((a,b) => b.length-a.length);
-        if (!b?.length) break;
-        const x = a.pop(), y = b.pop();
-        first ??= [x,y];
-        [board[x],board[y]] = [board[y],board[x]];
-    }
-    const initial = Array.isArray(options?.board) && options.background !== true
-        ? options.board.map((color,i) => pixels[i] === 0 && color === 0 ? background : color)
-        : options?.board ?? board;
+    const applySwaps = (board, pairs) => {
+        for (const [x,y] of pairs) [board[x],board[y]] = [board[y],board[x]];
+    };
+    if (swaps) for (const group of swaps) applySwaps(board,group);
+    if (options && options.slots !== jewelSlots) throw Error('置き場の枠数が不正です。');
+    const initial = options?.board ?? board;
     const data = {pixels,target,background,width,height};
     const valid = validJewels(data,{board:initial,tray:Array(jewelSlots).fill(0)});
     if (!valid || initial.every((color,i) => color === target[i])) throw Error('ジュエルの初期配置が不正です。');
     if (jewelGreedySolves(data,initial)) return {initialBoard:initial,target,background};
-    if (options) throw Error('この配置では解ける手順を確認できませんでした。');
-    const [a,b] = first;
+    if (!swaps) throw Error('この配置では解ける手順を確認できませんでした。');
     const fallback = target.slice();
-    [fallback[a],fallback[b]] = [fallback[b],fallback[a]];
-    return {initialBoard:fallback,target,background};
+    applySwaps(fallback,swaps[0]);
+    if (jewelGreedySolves(data,fallback)) return {initialBoard:fallback,target,background};
+    const single = target.slice();
+    applySwaps(single,[swaps[0][0]]);
+    return {initialBoard:single,target,background};
 }
 
 function validJewels(data,state) {
@@ -149,6 +180,52 @@ function validJewels(data,state) {
     if (stored.some(color => !Number.isInteger(color) || color < 0)) return false;
     const live = stored.filter(Boolean).sort((a,b) => a-b);
     return original.length === live.length && original.every((color,i) => color === live[i]);
+}
+
+function setupJewelViewport(context,{grid,cells,viewport,tray,buttons}) {
+    const stage = document.createElement('div');
+    stage.className = 'jewel-stage';
+    viewport.style.setProperty('--jewel-rows',context.height);
+    const controls = byId('pixel-jewel-zoom').content.cloneNode(true);
+    const panel = controls.querySelector('#board-minimap');
+    stage.append(viewport,panel);
+    context.body.append(stage,controls,tray);
+    const minimapCells = Array.from({length:context.height},(_,y) =>
+        context.state.board.slice(y*context.width,(y+1)*context.width).map(color => color || -1));
+    const palette = [...context.problem.palette,[255,255,255]];
+    let minimap;
+    const boardView = createBoardViewport({
+        viewport,canvas:grid,columns:context.width,rows:context.height,leftClueCount:0,topClueCount:0,
+        shouldStickClues:() => false,beforeResize:() => {},
+        redraw:() => grid.classList.toggle('jewel-overview',boardView.cellSize < 10),
+        afterResize:() => minimap?.updateViewport(),
+    });
+    minimap = createBoardMinimap({cells:minimapCells,palette,blank:0,viewport,leftClueCount:0,topClueCount:0,boardView});
+    viewport.addEventListener('scroll',minimap.updateViewport);
+    function refreshViewport() {
+        boardView.updateZoomButtons();
+        minimap.updateViewport();
+    }
+    new ResizeObserver(refreshViewport).observe(viewport);
+    boardView.initialize(32);
+    if (Math.max(context.width,context.height) <= 20) boardView.fitBoard();
+
+    const pan = createTouchPan(viewport,() => {},boardView.pinch);
+    function down(event) {
+        if (event.pointerType !== 'touch') { pan.reset(); return; }
+        event.target.setPointerCapture(event.pointerId);
+        pan.down(event,true);
+    }
+    grid.addEventListener('pointerdown',down);
+    grid.addEventListener('pointermove',pan.move);
+    for (const event of ['pointerup','pointercancel','lostpointercapture']) grid.addEventListener(event,pan.end);
+    grid.addEventListener('click',event => {
+        if (event.detail && pan.suppressesClick()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    },true);
+    return {cells,buttons,values:new Map(),minimap,minimapCells,refreshViewport};
 }
 
 function renderJewels(context) {
@@ -174,9 +251,8 @@ function renderJewels(context) {
             tray.append(button);
             return button;
         });
-        setupGameArrows(tray,buttons,jewelSlots);
-        body.append(viewport,tray);
-        return context.jewelView = {cells,buttons,values:new Map()};
+        setupGameArrows(tray,buttons,jewelTrayColumns);
+        return context.jewelView = setupJewelViewport(context,{grid,cells,viewport,tray,buttons});
     }
     function act(area,index) {
         const state = context.state;
@@ -206,14 +282,10 @@ function renderJewels(context) {
         const display = value => value === context.background ? 0 : value;
         gameColor(element,context.problem,display(base));
         element.classList.toggle('jewel-empty',!color);
-        if (!color) {
-            element.textContent = showSymbols && base ? paletteSymbol(base,0) : '';
-            return;
-        }
         const chip = document.createElement('span');
-        chip.className = 'jewel-chip';
-        gameColor(chip,context.problem,display(color));
-        if (showSymbols) chip.textContent = paletteSymbol(color,0);
+        chip.className = color ? 'jewel-chip' : 'jewel-socket';
+        if (color) gameColor(chip,context.problem,display(color));
+        if (showSymbols && (color || base)) chip.textContent = paletteSymbol(color || base,0);
         chip.setAttribute('aria-hidden','true');
         element.replaceChildren(chip);
     }
@@ -239,10 +311,14 @@ function renderJewels(context) {
         if (!old) element.onclick = () => act(area,i);
         if (playing) marked.push(element);
     }
-    view.cells.forEach((cell,i) => draw(cell,'board',i,state.board[i],target[i]));
+    view.cells.forEach((cell,i) => {
+        draw(cell,'board',i,state.board[i],target[i]);
+        view.minimapCells[Math.floor(i/context.width)][i%context.width] = state.board[i] || -1;
+    });
+    view.minimap.repaint();
     view.buttons.forEach((cell,i) => draw(cell,'tray',i,state.tray[i],0));
     body.onkeydown = event => {
-        if (event.key === 'Escape' && state.selection) {
+        if (!event.defaultPrevented && event.key === 'Escape' && state.selection) {
             state.selection = null;
             context.update({persist:false});
         }
@@ -254,7 +330,7 @@ function renderJewels(context) {
     return true;
 }
 
-imageGames.set('jewel-coloring',{
+imageGames.set('pixel-jewel',{
     name:'Pixel Jewel', persistentBoard:true, playHeader:true,
     colors:15,
     // チューリップの自作サンプル。
@@ -272,11 +348,7 @@ imageGames.set('jewel-coloring',{
     ]),
     prepare:prepareJewels,
     initial:context => ({board:context.initialBoard.slice(),tray:Array(jewelSlots).fill(0),selection:null}),
-    options:context => ({board:context.initialBoard,slots:jewelSlots,background:true}),
-    migrateState(context,state,options) {
-        if (options?.background === true || !Array.isArray(state?.board)) return state;
-        return {...state,board:state.board.map((color,i) => !color && !context.pixels[i] ? context.background : color)};
-    },
+    options:context => ({board:context.initialBoard,slots:jewelSlots}),
     restore:context => { context.state.selection = null; groupJewelTray(context.state.tray); },
     valid:validJewels,
     render:renderJewels,

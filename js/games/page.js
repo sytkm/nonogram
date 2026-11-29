@@ -7,8 +7,8 @@ async function setupImageGamePage() {
     const id = url.searchParams.get('game') ?? shared?.id;
     const game = imageGames.get(id);
     const message = text => { byId('game-message').textContent = text; };
-    const read = (storage, key) => JSON.parse(window[storage].getItem(key));
-    const save = record => localStorage.setItem(gameKey(id), JSON.stringify(record));
+    const read = key => JSON.parse(localStorage.getItem(gameKey(key)));
+    const save = record => localStorage.setItem(gameKey(id),JSON.stringify(record));
     const errorMessage = '保存された問題や共有リンクを開けませんでした。サンプルか元の画像から開き直してください。';
 
     function listEntry(name, sample, resume) {
@@ -37,7 +37,7 @@ async function setupImageGamePage() {
         for (const [key,entry] of imageGames) {
             let resume;
             try {
-                if (read('localStorage',gameKey(key))?.version === 1) resume = '?game=' + key + '&start=resume';
+                if (read(key)?.version === 1) resume = '?game=' + key + '&start=resume';
             } catch { /* storage unavailable */ }
             listEntry(entry.name,'?game=' + key + '&start=sample',resume);
         }
@@ -56,16 +56,16 @@ async function setupImageGamePage() {
             if (url.hash) {
                 record = shared?.id === id ? shared : null;
             } else if (kind === 'resume') {
-                record = read('localStorage', gameKey(id));
+                record = read(id);
                 fromSave = true;
             } else if (kind === 'draft') {
-                record = read('sessionStorage', gameDraftKey(id));
+                record = JSON.parse(sessionStorage.getItem(gameDraftKey(id)));
             } else if (kind === 'sample') {
                 record = {version:1, problem:game.sample(), options:game.sampleOptions?.()};
             }
             if (record?.version !== 1) throw Error(errorMessage);
             const data = buildGameProblem(game, record.problem, record.options);
-            let state = fromSave ? (game.migrateState?.(data,record.state,record.options) ?? record.state) : game.initial(data);
+            let state = fromSave ? record.state : game.initial(data);
             if (fromSave && !game.valid(data,state)) throw Error(errorMessage);
             const playClock = game.playHeader ? restoreGameClock(fromSave ? record.clock : null) : null;
             loadBoardSettings();
@@ -74,7 +74,7 @@ async function setupImageGamePage() {
             const resultButton = byId('game-result-open');
             const body = byId('game-body');
             let previous;
-            try { previous = read('localStorage', gameKey(id)); } catch { /* storage unavailable */ }
+            try { previous = read(id); } catch { /* storage unavailable */ }
             let lastRevision = fromSave ? previous?.revision : undefined;
             let saving = true;
             let ownRecord = previous?.recordId && fromSave ? previous.recordId : String(Date.now()) + '-' + Math.random();
@@ -84,7 +84,7 @@ async function setupImageGamePage() {
                 update({render = true, persist = true} = {}) {
                     if (persist && saving) {
                         try {
-                            const current = read('localStorage', gameKey(id));
+                            const current = read(id);
                             const changed = current && (current.recordId !== ownRecord || current.revision !== lastRevision);
                             if (changed && !confirm('このパズルの前回の保存を、この問題で上書きしますか？')) {
                                 saving = false;
@@ -188,6 +188,7 @@ function setupGamePlayHeader(context,clock) {
         if (value) clock.suspend();
         else if (!document.hidden) clock.resume();
         updateReadout();
+        if (!value) context.jewelView?.refreshViewport();
     }
     header.hidden = false;
     byId('game-nav').hidden = true;
