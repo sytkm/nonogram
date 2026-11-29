@@ -78,3 +78,5 @@
 .jewel-grid.jewel-overview .extra-cell { border: 0; }
 .jewel-overview :is(.jewel-chip,.jewel-socket) { inset: 0; font-size: 0; border: 0; border-radius: 0; box-shadow: none; }
 .jewel-overview .jewel-chip::before { display: none; }
+.extra-page #game-menu { width: min(24rem, calc(100% - 2rem)); }
+.extra-page #game-menu h2 { margin: 0; }

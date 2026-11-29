@@ -127,9 +127,20 @@ function jewelColorRegions(target,width,height) {
     return [...colors.values()];
 }
 
-function groupedJewelSwaps(target,width,height) {
-    const colors = jewelColorRegions(target,width,height);
-    if (colors.length < 2) throw Error('色が2色以上ある画像を選んでください。');
+function groupedJewelRotations(target,colors) {
+    const ordered = colors.flatMap(group => group.regions.flatMap(region => region.cells));
+    const largest = Math.max(...colors.map(group => group.count));
+    const other = ordered.length-largest;
+    // 同色を一続きに並べてずらすと、多数色が半分を超えた分だけが元の色に重なる。
+    const offsets = new Set([largest,other,Math.floor((largest+other)/2)]);
+    return [...offsets].map(offset => {
+        const board = Array(ordered.length);
+        ordered.forEach((index,i) => { board[index] = target[ordered[(i+offset)%ordered.length]]; });
+        return board;
+    });
+}
+
+function groupedJewelSwaps(colors) {
     const swaps = [];
     while (true) {
         colors.sort((a,b) => b.count-a.count);
@@ -150,25 +161,35 @@ function groupedJewelSwaps(target,width,height) {
 function prepareJewels(pixels,width,height,options) {
     const background = Math.max(...pixels)+1;
     const target = pixels.map(color => color || background);
-    const swaps = options?.board ? null : groupedJewelSwaps(target,width,height);
-    const board = target.slice();
-    const applySwaps = (board, pairs) => {
-        for (const [x,y] of pairs) [board[x],board[y]] = [board[y],board[x]];
-    };
-    if (swaps) for (const group of swaps) applySwaps(board,group);
-    if (options && options.slots !== jewelSlots) throw Error('置き場の枠数が不正です。');
-    const initial = options?.board ?? board;
     const data = {pixels,target,background,width,height};
-    const valid = validJewels(data,{board:initial,tray:Array(jewelSlots).fill(0)});
-    if (!valid || initial.every((color,i) => color === target[i])) throw Error('ジュエルの初期配置が不正です。');
-    if (jewelGreedySolves(data,initial)) return {initialBoard:initial,target,background};
-    if (!swaps) throw Error('この配置では解ける手順を確認できませんでした。');
-    const fallback = target.slice();
-    applySwaps(fallback,swaps[0]);
-    if (jewelGreedySolves(data,fallback)) return {initialBoard:fallback,target,background};
-    const single = target.slice();
-    applySwaps(single,[swaps[0][0]]);
-    return {initialBoard:single,target,background};
+    const prepared = initialBoard => ({initialBoard,target,background});
+    if (options) {
+        const {board,slots} = options;
+        if (slots !== jewelSlots) throw Error('置き場の枠数が不正です。');
+        if (!validJewels(data,{board,tray:Array(jewelSlots).fill(0)}) ||
+            board.every((color,i) => color === target[i])) throw Error('ジュエルの初期配置が不正です。');
+        if (!jewelGreedySolves(data,board)) throw Error('この配置では解ける手順を確認できませんでした。');
+        return prepared(board);
+    }
+
+    const colors = jewelColorRegions(target,width,height);
+    if (colors.length < 2) throw Error('色が2色以上ある画像を選んでください。');
+    for (const board of groupedJewelRotations(target,colors)) {
+        if (jewelGreedySolves(data,board)) return prepared(board);
+    }
+
+    // 20枠で解けない配置を採用しない。次にまとまり同士の交換、最後に一組の交換を試す。
+    const swaps = groupedJewelSwaps(colors);
+    function applySwaps(pairs) {
+        const board = target.slice();
+        for (const [x,y] of pairs) [board[x],board[y]] = [board[y],board[x]];
+        return board;
+    }
+    for (const pairs of [swaps.flat(),swaps[0]]) {
+        const board = applySwaps(pairs);
+        if (jewelGreedySolves(data,board)) return prepared(board);
+    }
+    return prepared(applySwaps([swaps[0][0]]));
 }
 
 function validJewels(data,state) {
@@ -271,8 +292,6 @@ function renderJewels(context) {
             state.selection = current?.area === area && current.index === index && current.indices.length ? null : next;
             context.message('');
             context.update({persist:false});
-        } else if (current?.indices.length) {
-            context.message('空いている置き場か、同じ色の空いた土台を選んでください。');
         }
     }
     function colorLabel(color) {
@@ -331,7 +350,7 @@ function renderJewels(context) {
 }
 
 imageGames.set('pixel-jewel',{
-    name:'Pixel Jewel', persistentBoard:true, playHeader:true,
+    name:'Pixel Jewel', persistentBoard:true, playHeader:true, confirmSaveReplacement:false,
     colors:15,
     // チューリップの自作サンプル。
     sample:() => sampleImage([

@@ -79,3 +79,12 @@ test('初期の色違いの多くが同じ色のまとまりに入り、20枠を
     assert.equal(api.game.initial(data).tray.length,20);
     assert.equal(api.jewelGreedySolves(data,data.initialBoard),true);
 });
+
+test('3色が同数なら全マスを色違いにでき、多数色があるときも初期の正解を必要な数に抑える', () => {
+    for (const [rows,expected] of [[['111','222','333'],0],[['1111','1111','2233'],4]]) {
+        const data = api.buildGameProblem(api.game,api.sampleImage(rows));
+        const fixed = data.initialBoard.filter((color,i) => color === data.target[i]).length;
+        assert.equal(fixed,expected);
+        assert.equal(api.jewelGreedySolves(data,data.initialBoard),true);
+    }
+});

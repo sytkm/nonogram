@@ -86,7 +86,7 @@ async function setupImageGamePage() {
                         try {
                             const current = read(id);
                             const changed = current && (current.recordId !== ownRecord || current.revision !== lastRevision);
-                            if (changed && !confirm('このパズルの前回の保存を、この問題で上書きしますか？')) {
+                            if (changed && game.confirmSaveReplacement !== false && !confirm('このパズルの前回の保存を、この問題で上書きしますか？')) {
                                 saving = false;
                                 byId('game-storage-note').textContent = '前回の保存を保持しています。この問題は保存されません。';
                             }
@@ -208,7 +208,7 @@ function setupGamePlayHeader(context,clock) {
         byId('game-reset').click();
         setPaused(false);
     });
-    actions.append(share,reset,settings,home);
+    actions.append(share,settings,reset,home);
     opener.onclick = () => menu.showModal();
     pause.onclick = () => setPaused(!paused);
     setting.onchange = () => { saveBoardSetting('showSymbols',setting.checked); context.update({persist:false}); };
