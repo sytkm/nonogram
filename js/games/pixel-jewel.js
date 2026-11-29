@@ -229,7 +229,7 @@ function setupJewelViewport(context,{grid,cells,viewport,tray,buttons}) {
     }
     new ResizeObserver(refreshViewport).observe(viewport);
     boardView.initialize(32);
-    if (Math.max(context.width,context.height) <= 20) boardView.fitBoard();
+    boardView.fitBoard();
 
     const pan = createTouchPan(viewport,() => {},boardView.pinch);
     function down(event) {
@@ -278,6 +278,11 @@ function renderJewels(context) {
     function act(area,index) {
         const state = context.state;
         const current = state.selection;
+        if (current?.area === area && current.indices.includes(index)) {
+            state.selection = null;
+            context.update({persist:false});
+            return;
+        }
         if (moveJewels(context,state,current,area,index)) {
             const solved = jewelSolved(context,state);
             context.message(jewelCanContinue(context,state) || solved ? '' :
@@ -289,7 +294,7 @@ function renderJewels(context) {
         }
         const next = jewelSource(context,state,area,index);
         if (next) {
-            state.selection = current?.area === area && current.index === index && current.indices.length ? null : next;
+            state.selection = next;
             context.message('');
             context.update({persist:false});
         }
