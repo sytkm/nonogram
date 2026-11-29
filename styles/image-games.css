@@ -34,6 +34,9 @@
 .stream-controls button { background: var(--cell,var(--ui-paper)); color: var(--cell-ink,var(--ui-ink)); min-width: 3rem; }
 .stream-controls button[aria-disabled=true] { cursor: default; }
 .stream-controls small { display: block; }
+.memory-palette button { background: var(--cell); color: var(--cell-ink); }
+.memory-compare { display: flex; gap: 1rem; }
+.memory-compare figure { flex: 1; margin: 0; min-width: 0; }
 .piece-ghost { position: fixed; z-index: 10; width: 4rem; height: 4rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; transform: translate(-50%,-50%); }
 .stream-controls { display: grid; }
 .stream-controls-queue { grid-template-columns: repeat(4,minmax(0,1fr)); }
