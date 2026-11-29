@@ -27,4 +27,21 @@
 .jewel-chip { position: absolute; inset: 15% 9% 9% 15%; display: grid; place-items: center; border-radius: 20%; border: 1px solid var(--ui-rule-strong); background: var(--cell); color: var(--cell-ink); pointer-events: none; }
 .extra-cell[aria-pressed=true] .jewel-chip { transform: translateY(-15%); outline: 2px solid var(--ui-ink); }
 @media (prefers-reduced-motion: reduce) { .extra-cell[aria-pressed=true] .jewel-chip { transform: none; } }
+.stream-stage { position: relative; border: .65rem solid var(--ui-rule-strong); padding: .65rem; width: min(100%, calc(var(--columns) * 2.5rem + 2.6rem)); margin: 1rem 0; }
+.stream-stage .extra-grid { width: 100%; min-width: 0; }
+.stream-grid .extra-cell { cursor: default; }
+.stream-runner { position: absolute; display: grid; place-items: center; background: var(--cell); color: var(--cell-ink); border: 1px solid var(--ui-rule-strong); border-radius: .25rem; width: 1.6rem; height: 1.6rem; transform: translate(-50%,-50%); transition: top .08s linear,left .08s linear; font-size: .8rem; }
+.stream-controls button { background: var(--cell,var(--ui-paper)); color: var(--cell-ink,var(--ui-ink)); min-width: 3rem; }
+.stream-controls button[aria-disabled=true] { cursor: default; }
+.stream-controls small { display: block; }
 .piece-ghost { position: fixed; z-index: 10; width: 4rem; height: 4rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; transform: translate(-50%,-50%); }
+.stream-controls { display: grid; }
+.stream-controls-queue { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.stream-controls-waiting { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.stream-controls button { min-width: 0; flex-direction: column; text-align: center; padding-inline: .2rem; line-height: 1.35; }
+.stream-controls small { font-size: .72rem; }
+.stream-direction { position: absolute; width: .34rem; height: .34rem; border-top: 2px solid var(--ui-paper); border-right: 2px solid var(--ui-paper); }
+.stream-direction-bottom { bottom: -.5rem; left: 50%; transform: rotate(45deg); }
+.stream-direction-right { right: -.49rem; top: 50%; transform: rotate(-45deg); }
+.stream-direction-top { top: -.5rem; left: 50%; transform: rotate(225deg); }
+.stream-direction-left { left: -.49rem; top: 50%; transform: rotate(135deg); }
