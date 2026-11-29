@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>画像で遊ぶパズル</title>
+    <link rel="stylesheet" href="styles/start.css">
+    <link rel="stylesheet" href="styles/play.css">
+    <link rel="stylesheet" href="styles/image-games.css">
+    <script defer src="js/puzzle/mosaic-share.js"></script>
+    <script defer src="js/puzzle/paint-by-number.js"></script>
+    <script defer src="js/board/board-palette.js"></script>
+    <script defer src="js/games/common.js"></script>
+    <script defer src="js/games/picture-pieces.js"></script>
+    <!-- image-game-scripts -->
+    <script defer src="js/games/page.js"></script>
+</head>
+<body class="image-games">
+    <main class="extra-page">
+        <nav class="toolbar-group"><a class="action-link" href="./">ホーム</a><a class="action-link" href="image-games.html">パズル一覧</a></nav>
+        <h1 id="game-title" tabindex="-1">画像で遊ぶパズル</h1>
+        <p id="game-message" role="status"></p>
+        <p id="game-storage-note" role="status"></p>
+        <div id="game-list"></div>
+        <section id="game-play" hidden>
+            <p id="game-guide"></p>
+            <div id="game-body"></div>
+            <div class="toolbar-group extra-actions" id="game-actions">
+                <button class="action-link" id="game-share" type="button">問題の共有リンクをコピー</button>
+                <button class="action-link" id="game-reset" type="button">最初からやり直す</button>
+                <button class="action-link" id="game-result-open" type="button" hidden>結果を見る</button>
+            </div>
+            <label id="game-share-fallback" hidden>共有リンク <input id="game-share-url" readonly></label>
+        </section>
+        <dialog id="game-result" aria-labelledby="game-result-title">
+            <h2 id="game-result-title">クリア！</h2>
+            <div id="game-result-body"></div>
+            <form method="dialog"><button class="action-link" autofocus>閉じる</button></form>
+        </dialog>
+    </main>
+</body>
+</html>

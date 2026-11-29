@@ -8,7 +8,7 @@
     <script src="js/image/image-input.js?v=image-crop"></script>
     <script src="js/image/indexed-png.js"></script>
     <script src="js/image/image-crop.js"></script>
-    <script src="js/image/image-preview.js?v=paint-by-number"></script>
+    <script src="js/image/image-preview.js?v=image-games"></script>
     <script src="js/play/play-clock.js?v=paint-by-number"></script>
     <script src="js/board/board-tools.js?v=clue-eyedropper"></script>
     <script src="js/puzzle/line-logic.js"></script>
@@ -16,7 +16,7 @@
     <script src="js/puzzle/puzzle-quality.js?v=line-solvability"></script>
     <script src="js/play/daily-puzzle.js?v=magazine-puzzle-colors"></script>
     <script src="js/puzzle/quality-controls.js?v=clue-labels"></script>
-    <script src="js/puzzle/mosaic-share.js?v=normal-share"></script>
+    <script src="js/puzzle/mosaic-share.js?v=image-games"></script>
     <script src="js/puzzle/paint-by-number.js"></script>
     <script src="js/play/mosaic.js?v=mosaic-always-visible"></script>
     <script src="js/ui/share-controls.js?v=play-sharing"></script>
@@ -69,6 +69,7 @@
                         <div class="toolbar-group">
                             <a href="?sample" class="action-link">ノノグラムのサンプル</a>
                             <a href="?paint-sample" class="action-link">塗り絵のサンプル</a>
+                            <a href="image-games.html" class="action-link">その他のパズル</a>
                             <span class="home-daily">
                                 <button type="button" id="open-daily-puzzle" class="action-link" aria-describedby="daily-date">今日の問題を遊ぶ</button>
                                 <time id="daily-date"></time>
@@ -129,6 +130,15 @@
                     <button type="button" id="paint-preview" class="action-link" aria-describedby="preview-paint-help">塗り絵で遊ぶ</button>
                     <button type="button" id="share-paint-preview" class="action-link" aria-describedby="preview-paint-help">塗り絵を共有</button>
                 </div>
+                <div class="toolbar-group">
+                    <label for="preview-image-game">その他のパズル</label>
+                    <select id="preview-image-game">
+                        <option value="picture-pieces">絵合わせ</option>
+                        <!-- image-game-options -->
+                    </select>
+                    <button type="button" id="launch-image-game" class="action-link">この画像で遊ぶ</button>
+                </div>
+                <p id="image-game-launch-status" role="status"></p>
                 <p id="preview-paint-help" role="status">番号と同じ色でマスを塗って、絵を完成させます。</p>
                 <div class="preview-layout">
                     <figure class="preview-image">

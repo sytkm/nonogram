@@ -17,7 +17,11 @@ function mosaicShareURL(pageURL, puzzle) {
  * @returns {Promise<string|null>}
  */
 async function puzzleShareURL(pageURL, { matrix, palette, blank }, prefix = normalSharePrefix) {
-    const json = JSON.stringify({ matrix, palette, blank });
+    return encodePuzzleShare(pageURL, prefix, { matrix, palette, blank });
+}
+
+async function encodePuzzleShare(pageURL, prefix, data) {
+    const json = JSON.stringify(data);
     const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
     const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
     if (bytes.length > maxPuzzleShareLength * 3 / 4) return null;
@@ -40,6 +44,15 @@ function readMosaicShare(hash) {
  * @throws {Error} 形式が不正、または展開後のサイズが上限を超える場合
  */
 async function readPuzzleShare(hash, prefix = normalSharePrefix) {
+    const puzzle = await decodePuzzleShare(hash, prefix);
+    if (!puzzle || !isValidSharedPuzzle(puzzle, prefix === mosaicSharePrefix)) {
+        throw Error('ノノグラムの共有リンクが不正です。');
+    }
+    const { matrix, palette, blank } = puzzle;
+    return { matrix, palette, blank };
+}
+
+async function decodePuzzleShare(hash, prefix) {
     const marker = prefix + '1.';
     const invalid = () => new Error('ノノグラムの共有リンクが不正です。');
     if (!hash.startsWith(marker) || hash.length > maxPuzzleShareLength) throw invalid();
@@ -67,10 +80,7 @@ async function readPuzzleShare(hash, prefix = normalSharePrefix) {
         reader.releaseLock();
     }
 
-    const puzzle = JSON.parse(json);
-    if (!isValidSharedPuzzle(puzzle, prefix === mosaicSharePrefix)) throw invalid();
-    const { matrix, palette, blank } = puzzle;
-    return { matrix, palette, blank };
+    return JSON.parse(json);
 }
 
 function isValidSharedPuzzle({ matrix, palette, blank }, split) {
