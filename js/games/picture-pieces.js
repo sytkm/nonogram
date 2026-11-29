@@ -207,7 +207,19 @@ function pieceResult(context) {
 imageGames.set('picture-pieces', {
     name:'絵合わせ', guide:'下からピースを選び、紺色の部分にはめます。',
     limit:45, colors:15,
-    sample:() => sampleImage(['11111222220','11111222220']),
+    // キノコの自作サンプル。
+    sample:() => sampleImage([
+        '0001111000',
+        '0011111100',
+        '0111111110',
+        '0111111110',
+        '0004444000',
+        '0004444000',
+        '0004444000',
+        '0033333300',
+        '0033333300',
+        '0000000000',
+    ]),
     prepare:preparePicturePieces,
     initial:context => ({placed:context.pieces.map(() => null),selected:null}),
     options:context => ({pieces:context.pieces}),

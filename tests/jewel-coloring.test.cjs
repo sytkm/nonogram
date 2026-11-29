@@ -25,3 +25,11 @@ test('正解へ直接移し、固定したジュエルを選べない', () => {
     assert.equal(api.moveJewels(data,state,api.jewelSource(data,state,'tray',0),'board',2),2);
     assert.equal(api.jewelSolved(data,state),true);
 });
+
+test('10×10のサンプルは色違いのジュエルが複数あり、実際の一括移動で解ける', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample());
+    assert.equal(data.width,10);
+    assert.equal(data.height,10);
+    assert.ok(data.initialBoard.filter((color,i) => color !== data.pixels[i]).length > 10);
+    assert.equal(api.jewelGreedySolves(data,data.initialBoard),true);
+});

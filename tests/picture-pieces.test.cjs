@@ -26,6 +26,13 @@ test('共有から同じ分割を復元し、配置済みの情報を送らな�
     const record = await api.decodePuzzleShare(url.hash,'#game=');
     assert.equal(record.id,'picture-pieces');
     assert.equal(record.state,undefined);
-    assert.deepEqual(Array.from(record.options.pieces,piece => piece.length),[10,10]);
+    assert.deepEqual(Array.from(record.options.pieces,piece => piece.length),Array.from(data.pieces,piece => piece.length));
     assert.equal(api.buildGameProblem(api.game,record.problem,record.options).signatures.join('|'),data.signatures.join('|'));
+});
+
+test('10×10のサンプルを選びやすい3つのピースに分ける', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample());
+    assert.equal(data.width,10);
+    assert.equal(data.height,10);
+    assert.deepEqual(Array.from(data.pieces,piece => piece.length),[26,12,12]);
 });
