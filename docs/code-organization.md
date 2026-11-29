@@ -6,6 +6,7 @@
 | --- | --- |
 | サンプルや共有リンクからどの画面を開くか | [`js/app.js`](../js/app.js) |
 | 画像がどのように問題やプレビューになるか | [`js/image/image-input.js`](../js/image/image-input.js)、[`js/image/indexed-png.js`](../js/image/indexed-png.js)、[`js/image/image-preview.js`](../js/image/image-preview.js) |
+| 新しい画像パズルの入口と共通の共有・保存 | [`js/games/entries.js`](../js/games/entries.js)、[`js/games/page.js`](../js/games/page.js)、[`js/games/common.js`](../js/games/common.js)。個別のスクリプトで `imageGames` にID、表示名、色数、サンプル、出題検査、初期状態、描画を登録し、ホームとプレイページから読み込む。共有する初期情報があれば `options` で返し、`prepare` で受け取り側でも検証する。 |
 | 塗り絵の正解・色切り替え・開始と再開 | [`js/puzzle/paint-by-number.js`](../js/puzzle/paint-by-number.js)、[`js/play/paint-by-number-play.js`](../js/play/paint-by-number-play.js)。画像変換結果を渡し、ノノグラムの判定と保存から分離する。 |
 | 問題を開く、再開する、クリアする | [`js/play/puzzle-play.js`](../js/play/puzzle-play.js)。保存形式は [`js/play/progress-store.js`](../js/play/progress-store.js)、分割の一覧は [`js/play/mosaic.js`](../js/play/mosaic.js) |
 | マウス・指・キーボードの操作で盤面に何が起きるか | [`js/board/board-controller.js`](../js/board/board-controller.js)。座標計算とジェスチャーは [`js/board/board-gestures.js`](../js/board/board-gestures.js)、倍率とスクロールは [`js/board/board-viewport.js`](../js/board/board-viewport.js)、画面への描画は [`js/board/board-renderer.js`](../js/board/board-renderer.js) |
