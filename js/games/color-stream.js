@@ -210,9 +210,34 @@ function renderStream(context) {
 imageGames.set('color-stream',{
     name:'流れる色のパズル',guide:'列の先頭か待機枠を選び、レーンに発射体を送り出します。',
     limit:24,colors:10,
-    sample:() => sampleImage(['222','212','222']),
-    sampleOptions:() => ({queues:[[{color:1,ammo:1}],[{color:2,ammo:8}],[],[]],
-        walkthrough:[['queue',0],['queue',1],['waiting',0]]}),
+    // 色のメダルの自作サンプル。
+    sample:() => sampleImage([
+        '0022222200',
+        '0222222220',
+        '2222222222',
+        '2221111222',
+        '2221441222',
+        '2221441222',
+        '2221111222',
+        '2222222222',
+        '0222222220',
+        '0022222200',
+    ]),
+    sampleOptions() {
+        // 最初の赤は青に遮られる。外側を開けてから待機中の赤を再投入する。
+        return {
+            queues:[
+                [{color:1,ammo:1},{color:2,ammo:8},{color:2,ammo:8},{color:2,ammo:7},{color:3,ammo:4}],
+                [{color:2,ammo:8},{color:2,ammo:8},{color:2,ammo:1}],
+                [{color:2,ammo:8},{color:2,ammo:8},{color:1,ammo:7}],
+                [{color:2,ammo:8},{color:2,ammo:8},{color:1,ammo:4}],
+            ],
+            walkthrough:[
+                ['queue',0],['queue',0],['queue',1],['queue',2],['queue',3],['queue',0],['queue',1],['queue',2],
+                ['queue',3],['queue',0],['queue',1],['waiting',0],['queue',2],['queue',3],['queue',0],
+            ],
+        };
+    },
     prepare:prepareStream,
     initial:context => ({...initialStream(context),history:[]}),
     options:context => ({queues:context.queues,walkthrough:context.walkthrough}),
