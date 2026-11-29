@@ -22,6 +22,18 @@ function saveBoardSetting(name, value) {
     }
 }
 
+function loadBoardSettings() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(boardSettingsKey));
+        for (const name of Object.keys(boardSettingDefaults)) {
+            if (typeof saved?.[name] === 'boolean') boardSettings[name] = saved[name];
+        }
+        if (paintSoundStyles.has(saved?.paintSoundStyle)) boardSettings.paintSoundStyle = saved.paintSoundStyle;
+    } catch {
+        // Play with defaults when browser storage is unavailable.
+    }
+}
+
 function setupSettings() {
     const dialog = document.getElementById('settings-dialog');
     const playPanel = document.getElementById('play-panel');
@@ -35,15 +47,7 @@ function setupSettings() {
         paintFeedback: document.getElementById('paint-feedback'),
         paintSound: document.getElementById('paint-sound'),
     };
-    try {
-        const saved = JSON.parse(localStorage.getItem(boardSettingsKey));
-        for (const name of Object.keys(boardSettingDefaults)) {
-            if (typeof saved?.[name] === 'boolean') boardSettings[name] = saved[name];
-        }
-        if (paintSoundStyles.has(saved?.paintSoundStyle)) boardSettings.paintSoundStyle = saved.paintSoundStyle;
-    } catch {
-        // Play with defaults when browser storage is unavailable.
-    }
+    loadBoardSettings();
     for (const [name, input] of Object.entries(settingsInputs)) {
         input.onchange = () => {
             saveBoardSetting(name, input.checked);

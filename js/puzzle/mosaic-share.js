@@ -4,6 +4,9 @@ const maxPuzzleShareLength = 8_000;
 // Allow room for 40,000 cells plus the JSON structure and palette.
 const maxSharedPuzzleCells = 40_000;
 const maxPuzzleShareBytes = 200_000;
+const extraGameSharePrefix = '#game=';
+const shareLengthLimit = prefix => prefix === extraGameSharePrefix ? 80_000 : maxPuzzleShareLength;
+const shareBytesLimit = prefix => prefix === extraGameSharePrefix ? 900_000 : maxPuzzleShareBytes;
 
 function mosaicShareURL(pageURL, puzzle) {
     return puzzleShareURL(pageURL, puzzle, mosaicSharePrefix);
@@ -24,12 +27,12 @@ async function encodePuzzleShare(pageURL, prefix, data) {
     const json = JSON.stringify(data);
     const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
     const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-    if (bytes.length > maxPuzzleShareLength * 3 / 4) return null;
+    if (bytes.length > shareLengthLimit(prefix) * 3 / 4) return null;
     const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const url = new URL(pageURL);
     url.search = '';
     url.hash = prefix + '1.' + encoded;
-    return url.href.length <= maxPuzzleShareLength ? url.href : null;
+    return url.href.length <= shareLengthLimit(prefix) ? url.href : null;
 }
 
 function readMosaicShare(hash) {
@@ -55,7 +58,7 @@ async function readPuzzleShare(hash, prefix = normalSharePrefix) {
 async function decodePuzzleShare(hash, prefix) {
     const marker = prefix + '1.';
     const invalid = () => new Error('ノノグラムの共有リンクが不正です。');
-    if (!hash.startsWith(marker) || hash.length > maxPuzzleShareLength) throw invalid();
+    if (!hash.startsWith(marker) || hash.length > shareLengthLimit(prefix)) throw invalid();
     const encoded = hash.slice(marker.length);
     if (!/^[A-Za-z0-9_-]+$/.test(encoded)) throw invalid();
 
@@ -69,7 +72,7 @@ async function decodePuzzleShare(hash, prefix) {
             const { done, value } = await reader.read();
             if (done) break;
             size += value.byteLength;
-            if (size > maxPuzzleShareBytes) throw invalid();
+            if (size > shareBytesLimit(prefix)) throw invalid();
             json += decoder.decode(value, { stream: true });
         }
         json += decoder.decode();

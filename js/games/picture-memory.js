@@ -149,7 +149,7 @@ function renderMemory(context) {
 
 imageGames.set('picture-memory',{
     name:'ドット絵の記憶パズル',guide:'見本を覚えて、隠れたあとに色と位置を再現します。',
-    limit:10,colors:4,
+    colors:4,
     // 傘の自作サンプル。
     sample:() => sampleImage([
         '0000000000',

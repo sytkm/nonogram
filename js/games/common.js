@@ -2,7 +2,8 @@
 const imageGames = new Map();
 const gameKey = id => 'nonogram:game:' + id + ':v1';
 const gameDraftKey = id => gameKey(id) + ':draft';
-const gameSharePrefix = '#game=';
+const gameSharePrefix = extraGameSharePrefix;
+const imageGameSideLimit = 100;
 const byId = id => document.getElementById(id);
 
 function gameButton(text, action) {
@@ -47,8 +48,8 @@ function connectedCells(start, width, height, allowed, diagonal = false) {
 function buildGameProblem(game, source, options) {
     const problem = normalizePaintPuzzle(source);
     const width = problem.matrix[0].length, height = problem.matrix.length;
-    if (Math.max(width, height) > game.limit || problem.palette.length - 1 > game.colors) {
-        throw Error('この遊び方は最長辺' + game.limit + 'マス・塗る色' + game.colors + '色までです。「色とマス数」で調整してください。');
+    if (Math.max(width, height) > imageGameSideLimit || problem.palette.length - 1 > game.colors) {
+        throw Error('この遊び方は縦・横とも' + imageGameSideLimit + 'マス・塗る色' + game.colors + '色までです。「色とマス数」で調整してください。');
     }
     const pixels = problem.matrix.flat();
     return { problem, width, height, pixels, ...game.prepare(pixels, width, height, options) };
@@ -124,6 +125,26 @@ function gameShareURL(url, id, problem, options) {
     // encodePuzzleShare はクエリを消すため、遊び方は共有データにも含める。
     return encodePuzzleShare(url, gameSharePrefix, {version:1,id,problem,options});
 }
+async function copyGameLink(url, id, problem, options, fallback, field, message) {
+    fallback.hidden = true;
+    try {
+        const link = await gameShareURL(url,id,problem,options);
+        if (!link) return message('共有リンクが長すぎます。画像の色やマス数を減らしてください。');
+        try {
+            await navigator.clipboard.writeText(link);
+            message('共有リンクをコピーしました。');
+        } catch {
+            fallback.hidden = false;
+            field.value = link;
+            field.focus();
+            field.select();
+            message('表示されたリンクをコピーしてください。');
+        }
+    } catch {
+        message('このブラウザでは共有リンクを作れませんでした。');
+    }
+}
+
 function sampleImage(rows) {
     return {
         matrix: rows.map(row => Array.from(row, Number)),

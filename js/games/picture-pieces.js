@@ -206,7 +206,7 @@ function pieceResult(context) {
 
 imageGames.set('picture-pieces', {
     name:'絵合わせ', guide:'下からピースを選び、紺色の部分にはめます。',
-    limit:45, colors:15,
+    colors:15,
     // キノコの自作サンプル。
     sample:() => sampleImage([
         '0001111000',

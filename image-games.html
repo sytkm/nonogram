@@ -6,22 +6,38 @@
     <title>画像で遊ぶパズル</title>
     <link rel="stylesheet" href="styles/start.css">
     <link rel="stylesheet" href="styles/play.css">
-    <link rel="stylesheet" href="styles/image-games.css">
-    <script defer src="js/puzzle/mosaic-share.js"></script>
+    <link rel="stylesheet" href="styles/image-games.css?v=pixel-jewel">
+    <script defer src="js/puzzle/mosaic-share.js?v=pixel-jewel"></script>
     <script defer src="js/puzzle/paint-by-number.js"></script>
     <script defer src="js/board/board-palette.js"></script>
-    <script defer src="js/games/common.js"></script>
-    <script defer src="js/games/picture-pieces.js"></script>
-    <script defer src="js/games/jewel-coloring.js"></script>
-    <script defer src="js/games/color-stream.js"></script>
-    <script defer src="js/games/picture-memory.js"></script>
+    <script defer src="js/board/board-tools.js"></script>
+    <script defer src="js/board/board-settings.js?v=pixel-jewel"></script>
+    <script defer src="js/play/play-clock.js"></script>
+    <script defer src="js/games/common.js?v=pixel-jewel"></script>
+    <script defer src="js/games/picture-pieces.js?v=pixel-jewel"></script>
+    <script defer src="js/games/jewel-coloring.js?v=pixel-jewel"></script>
+    <script defer src="js/games/color-stream.js?v=pixel-jewel"></script>
+    <script defer src="js/games/picture-memory.js?v=pixel-jewel"></script>
     <!-- image-game-scripts -->
-    <script defer src="js/games/page.js"></script>
+    <script defer src="js/games/page.js?v=pixel-jewel"></script>
 </head>
 <body class="image-games">
     <main class="extra-page">
-        <nav class="toolbar-group"><a class="action-link" href="./">ホーム</a><a class="action-link" href="image-games.html">パズル一覧</a></nav>
+        <nav id="game-nav" class="toolbar-group"><a class="action-link" href="./">ホーム</a><a class="action-link" href="image-games.html">パズル一覧</a></nav>
         <h1 id="game-title" tabindex="-1">画像で遊ぶパズル</h1>
+        <div id="game-play-header" class="play-clock" hidden>
+            <div class="play-clock-controls">
+                <div class="play-timer">
+                    <div class="play-timer-readout">
+                        <span class="play-timer-caption" aria-hidden="true">プレイ時間</span>
+                        <span id="play-time" class="play-timer-value" role="timer" aria-label="プレイ時間">00:00</span>
+                    </div>
+                    <button id="pause-play" type="button"><span class="pause-icon" aria-hidden="true"></span><span id="game-pause-label">一時停止</span></button>
+                </div>
+            </div>
+            <button id="game-menu-open" class="action-link" type="button" aria-haspopup="dialog">メニュー</button>
+        </div>
+        <p id="game-paused" hidden>一時停止中</p>
         <p id="game-message" role="status"></p>
         <p id="game-storage-note" role="status"></p>
         <div id="game-list"></div>
@@ -33,8 +49,18 @@
                 <button class="action-link" id="game-reset" type="button">最初からやり直す</button>
                 <button class="action-link" id="game-result-open" type="button" hidden>結果を見る</button>
             </div>
-            <label id="game-share-fallback" hidden>共有リンク <input id="game-share-url" readonly></label>
         </section>
+        <label id="game-share-fallback" hidden>共有リンク <input id="game-share-url" readonly></label>
+        <dialog id="game-menu" aria-labelledby="game-menu-title">
+            <h2 id="game-menu-title">プレイメニュー</h2>
+            <div class="toolbar-group" id="game-menu-actions"></div>
+            <form method="dialog"><button class="action-link" autofocus>閉じる</button></form>
+        </dialog>
+        <dialog id="game-options" aria-labelledby="game-options-title">
+            <h2 id="game-options-title">設定</h2>
+            <label><input id="game-show-symbols" type="checkbox"> 色の記号を表示</label>
+            <form method="dialog"><button class="action-link" autofocus>閉じる</button></form>
+        </dialog>
         <dialog id="game-result" aria-labelledby="game-result-title">
             <h2 id="game-result-title">クリア！</h2>
             <div id="game-result-body"></div>

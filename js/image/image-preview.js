@@ -33,7 +33,6 @@ function setupImagePicker() {
     const colorLimit = document.getElementById('paint-color-limit');
     const colorResult = document.getElementById('paint-color-result');
     const playPreview = document.getElementById('play-preview');
-    const launchGame = document.getElementById('launch-image-game');
     const paintPreview = document.getElementById('paint-preview');
     const sharePaintPreview = document.getElementById('share-paint-preview');
     const paintHelp = document.getElementById('preview-paint-help');
@@ -103,7 +102,7 @@ function setupImagePicker() {
             };
         }
         currentImage.puzzle = puzzle;
-        launchGame.disabled = playPreview.disabled;
+        if (typeof updateImageGamePreview === 'function') updateImageGamePreview(playPreview.disabled ? null : currentImage.puzzle);
         const paintProblem = paintPuzzleProblem(puzzle);
         paintPreview.disabled = sharePaintPreview.disabled = playPreview.disabled || Boolean(paintProblem);
         paintHelp.textContent = paintProblem || '番号と同じ色でマスを塗って、絵を完成させます。';
@@ -122,8 +121,8 @@ function setupImagePicker() {
         splitPreview.disabled = playPreview.disabled || !withinLimit;
         const preferSplit = withinLimit && tileCount > 1;
         const primary = preferSplit ? splitPreview : playPreview;
-        splitPreview.className = preferSplit ? 'action-link action-primary' : 'action-link';
-        playPreview.className = preferSplit ? 'action-link' : 'action-link action-primary';
+        splitPreview.className = 'action-link';
+        playPreview.className = 'action-link';
         if (playOptions.firstElementChild !== primary) playOptions.prepend(primary);
         if (!withinLimit) {
             splitHelp.textContent = 'この画像は' + tileCount + '区画になります。分割は' + MAX_MOSAIC_TILES +
@@ -285,7 +284,7 @@ function setupImagePicker() {
     side.addEventListener('input', () => {
         playPreview.disabled = !side.validity.valid || !side.value;
         splitPreview.disabled = playPreview.disabled;
-        launchGame.disabled = playPreview.disabled;
+        if (typeof updateImageGamePreview === 'function') updateImageGamePreview(playPreview.disabled ? null : currentImage.puzzle);
         paintPreview.disabled = sharePaintPreview.disabled = playPreview.disabled;
         if (playPreview.disabled) {
             resetSize.disabled = false;
@@ -328,27 +327,6 @@ function setupImagePicker() {
         const generated = !usesIndexedColors();
         const shareSource = originalShareSource();
         startPuzzle(currentImage.puzzle, { generated, initialCheck, shareSource, fitOnStart: true });
-    });
-    launchGame.addEventListener('click', async () => {
-        if (!currentImage?.puzzle || playPreview.disabled) return;
-        const id = document.getElementById('preview-image-game').value;
-        const target = new URL('image-games.html', location.href);
-        target.searchParams.set('game', id);
-        try {
-            const record = { version: 1, problem: currentImage.puzzle };
-            try {
-                sessionStorage.setItem('nonogram:game:' + id + ':v1:draft', JSON.stringify(record));
-                target.searchParams.set('start', 'draft');
-                location.assign(target.href);
-            } catch {
-                const link = await encodePuzzleShare(target, '#game=', { ...record, id });
-                if (!link) throw Error();
-                location.assign(link);
-            }
-        } catch {
-            document.getElementById('image-game-launch-status').textContent =
-                '問題を開けませんでした。色やマス数を減らしてお試しください。';
-        }
     });
     paintPreview.addEventListener('click', () => startPaintPuzzle(currentImage.puzzle));
     sharePaintPreview.addEventListener('click', () => openPaintShare(normalizePaintPuzzle(currentImage.puzzle)));

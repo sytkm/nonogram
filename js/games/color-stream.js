@@ -110,6 +110,7 @@ function renderStream(context) {
     const {state,body} = context;
     const {grid,cells} = gameBoard(context,'色ブロックの盤面');
     grid.classList.add('stream-grid');
+    if (Math.max(context.width,context.height) > 32) grid.classList.add('stream-many-cells');
     cells.forEach((cell,i) => {
         cell.tabIndex = -1;
         setGameCell(cell,context,i,state.board[i]);
@@ -204,12 +205,28 @@ function renderStream(context) {
     });
     undo.disabled = !state.history.length;
     undo.dataset.focus = 'undo-stream';
-    body.append(stage,selection,undo);
+    const viewport = document.createElement('div');
+    viewport.className = 'extra-board-window stream-viewport';
+    viewport.append(stage);
+    if (Math.max(context.width,context.height) > 24) {
+        const zoom = gameButton('',() => {
+            context.streamDetail = !context.streamDetail;
+            updateZoom();
+        });
+        zoom.dataset.focus = 'stream-zoom';
+        function updateZoom() {
+            viewport.classList.toggle('stream-detail',Boolean(context.streamDetail));
+            zoom.textContent = context.streamDetail ? '全体表示' : '盤面を拡大';
+        }
+        updateZoom();
+        body.append(zoom);
+    }
+    body.append(viewport,selection,undo);
 }
 
 imageGames.set('color-stream',{
     name:'流れる色のパズル',guide:'列の先頭か待機枠を選び、レーンに発射体を送り出します。',
-    limit:24,colors:10,
+    colors:10,
     // 色のメダルの自作サンプル。
     sample:() => sampleImage([
         '0022222200',
