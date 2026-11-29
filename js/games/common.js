@@ -1,0 +1,154 @@
+// 共通の画素データと、遊び方別の保存・共有を扱う。
+const imageGames = new Map();
+const gameKey = id => 'nonogram:game:' + id + ':v1';
+const gameDraftKey = id => gameKey(id) + ':draft';
+const gameSharePrefix = extraGameSharePrefix;
+const imageGameSideLimit = 100;
+const byId = id => document.getElementById(id);
+
+function gameButton(text, action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'action-link';
+    button.textContent = text;
+    button.onclick = action;
+    return button;
+}
+
+function gridNeighbors(index, width, height, diagonal = false) {
+    const x = index % width, y = Math.floor(index / width);
+    const neighbors = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if ((!dx && !dy) || (!diagonal && dx && dy)) continue;
+        if (x+dx >= 0 && x+dx < width && y+dy >= 0 && y+dy < height) {
+            neighbors.push((y+dy)*width+x+dx);
+        }
+    }
+    return neighbors;
+}
+
+// 起点から近い順。同じ距離では、上の行、左の列を優先する。
+function connectedCells(start, width, height, allowed, diagonal = false) {
+    if (!allowed(start)) return [];
+    const seen = new Set([start]), result = [];
+    let layer = [start];
+    while (layer.length) {
+        result.push(...layer);
+        const next = [];
+        for (const index of layer) for (const neighbor of gridNeighbors(index, width, height, diagonal)) {
+            if (seen.has(neighbor) || !allowed(neighbor)) continue;
+            seen.add(neighbor);
+            next.push(neighbor);
+        }
+        layer = next.sort((a,b) => a-b);
+    }
+    return result;
+}
+
+function buildGameProblem(game, source, options) {
+    const problem = normalizePaintPuzzle(source);
+    const width = problem.matrix[0].length, height = problem.matrix.length;
+    if (Math.max(width, height) > imageGameSideLimit || problem.palette.length - 1 > game.colors) {
+        throw Error('この遊び方は縦・横とも' + imageGameSideLimit + 'マス・塗る色' + game.colors + '色までです。「色とマス数」で調整してください。');
+    }
+    const pixels = problem.matrix.flat();
+    return { problem, width, height, pixels, ...game.prepare(pixels, width, height, options) };
+}
+
+function gameBoard(context, label) {
+    const grid = document.createElement('div');
+    grid.className = 'extra-grid';
+    grid.style.setProperty('--columns', context.width);
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', label);
+    const cells = Array.from({length:context.pixels.length}, (_, index) => {
+        const cell = gameButton('', null);
+        cell.className = 'extra-cell';
+        cell.dataset.focus = 'cell-' + index;
+        grid.append(cell);
+        return cell;
+    });
+    setupGameArrows(grid, cells, context.width);
+    return {grid, cells};
+}
+
+function setupGameArrows(group, items, columns = 1) {
+    if (!items.length) return;
+    let current = Math.max(0, items.findIndex(item => item.dataset.focus === document.activeElement?.dataset.focus));
+    items.forEach((item, i) => {
+        item.tabIndex = i === current ? 0 : -1;
+        item.onfocus = () => {
+            items[current].tabIndex = -1;
+            current = i;
+            item.tabIndex = 0;
+        };
+    });
+    group.onkeydown = event => {
+        const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[event.key];
+        if (!delta) return;
+        if (columns > 1 && (event.key === 'ArrowLeft' && current%columns === 0 ||
+            event.key === 'ArrowRight' && current%columns === columns-1)) return;
+        const next = items[current+delta];
+        if (next) { event.preventDefault(); next.focus(); }
+    };
+}
+
+function gameColor(element, puzzle, color) {
+    const rgb = puzzle.palette[color];
+    element.style.setProperty('--cell', color && rgb ? 'rgb(' + rgb.join(',') + ')' : 'var(--ui-paper)');
+    element.style.setProperty('--cell-ink', color && rgb ? chooseTextColor(...rgb) : 'var(--ui-ink)');
+}
+
+function setGameCell(cell, context, index, color, note = '', showColor = true) {
+    const position = (Math.floor(index / context.width)+1) + '行' + (index%context.width+1) + '列';
+    gameColor(cell, context.problem, color);
+    cell.setAttribute('aria-label', [position, showColor ? (color ? '色' + color : '空白') : '', note].filter(Boolean).join('、'));
+}
+
+function gamePicture(context, pixels = context.pixels) {
+    const canvas = document.createElement('canvas');
+    canvas.width = context.width;
+    canvas.height = context.height;
+    canvas.className = 'extra-picture';
+    canvas.setAttribute('role','img');
+    canvas.setAttribute('aria-label','完成画像');
+    const drawing = canvas.getContext('2d');
+    pixels.forEach((color,index) => {
+        if (!color) return;
+        drawing.fillStyle = 'rgb(' + context.problem.palette[color].join(',') + ')';
+        drawing.fillRect(index%context.width, Math.floor(index/context.width), 1, 1);
+    });
+    return canvas;
+}
+
+function gameShareURL(url, id, problem, options) {
+    // encodePuzzleShare はクエリを消すため、遊び方は共有データにも含める。
+    return encodePuzzleShare(url, gameSharePrefix, {version:1,id,problem,options});
+}
+async function copyGameLink(url, id, problem, options, fallback, field, message) {
+    fallback.hidden = true;
+    try {
+        const link = await gameShareURL(url,id,problem,options);
+        if (!link) return message('共有リンクが長すぎます。画像の色やマス数を減らしてください。');
+        try {
+            await navigator.clipboard.writeText(link);
+            message('共有リンクをコピーしました。');
+        } catch {
+            fallback.hidden = false;
+            field.value = link;
+            field.focus();
+            field.select();
+            message('表示されたリンクをコピーしてください。');
+        }
+    } catch {
+        message('このブラウザでは共有リンクを作れませんでした。');
+    }
+}
+
+function sampleImage(rows) {
+    return {
+        matrix: rows.map(row => Array.from(row, Number)),
+        palette: [[255,255,255],[173,48,36],[49,94,160],[61,122,77],[227,176,47]],
+        blank: 0,
+    };
+}

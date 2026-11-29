@@ -102,6 +102,7 @@ function setupImagePicker() {
             };
         }
         currentImage.puzzle = puzzle;
+        if (typeof updateImageGamePreview === 'function') updateImageGamePreview(playPreview.disabled ? null : currentImage.puzzle);
         const paintProblem = paintPuzzleProblem(puzzle);
         paintPreview.disabled = sharePaintPreview.disabled = playPreview.disabled || Boolean(paintProblem);
         paintHelp.textContent = paintProblem || '番号と同じ色でマスを塗って、絵を完成させます。';
@@ -120,8 +121,8 @@ function setupImagePicker() {
         splitPreview.disabled = playPreview.disabled || !withinLimit;
         const preferSplit = withinLimit && tileCount > 1;
         const primary = preferSplit ? splitPreview : playPreview;
-        splitPreview.className = preferSplit ? 'action-link action-primary' : 'action-link';
-        playPreview.className = preferSplit ? 'action-link' : 'action-link action-primary';
+        splitPreview.className = 'action-link';
+        playPreview.className = 'action-link';
         if (playOptions.firstElementChild !== primary) playOptions.prepend(primary);
         if (!withinLimit) {
             splitHelp.textContent = 'この画像は' + tileCount + '区画になります。分割は' + MAX_MOSAIC_TILES +
@@ -283,6 +284,7 @@ function setupImagePicker() {
     side.addEventListener('input', () => {
         playPreview.disabled = !side.validity.valid || !side.value;
         splitPreview.disabled = playPreview.disabled;
+        if (typeof updateImageGamePreview === 'function') updateImageGamePreview(playPreview.disabled ? null : currentImage.puzzle);
         paintPreview.disabled = sharePaintPreview.disabled = playPreview.disabled;
         if (playPreview.disabled) {
             resetSize.disabled = false;

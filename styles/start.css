@@ -553,3 +553,6 @@ header:has(#start-panel:not([hidden]) #image-preview:not([hidden])) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+
+.home-game-links, #preview-image-games, #preview-image-game-shares { display: contents; }
+#image-game-launch-status:empty, #preview-image-game-share-status:empty { display: none; }
