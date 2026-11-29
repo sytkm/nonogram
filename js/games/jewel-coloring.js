@@ -11,7 +11,7 @@ function jewelSource(data,state,area,index) {
     return {area,index,color,indices};
 }
 
-function moveJewels(data,state,selection,area,index) {
+function moveJewels(data,state,selection,area,index,onMove) {
     if (!selection?.indices.length || selection.area === area && area === 'tray') return 0;
     const destination = area === 'board' ? state.board : state.tray;
     if (destination[index] !== 0) return 0;
@@ -23,6 +23,7 @@ function moveJewels(data,state,selection,area,index) {
     selection.indices.splice(0,moved).forEach((from,i) => {
         source[from] = 0;
         destination[targets[i]] = selection.color;
+        onMove?.(selection.area,from,area,targets[i],selection.color);
     });
     return moved;
 }
@@ -40,26 +41,49 @@ function jewelCanContinue(data,state) {
 function jewelGreedySolves(data, board) {
     const state = {board:board.slice(),tray:Array(jewelSlots).fill(0)};
     const {pixels} = data;
-    for (let step = 0; step < pixels.length*3; step++) {
-        if (jewelSolved(data,state)) return true;
-        let moved = false;
-        for (const area of ['tray','board']) {
-            const source = area === 'tray' ? state.tray : state.board;
-            for (let i = 0; i < source.length && !moved; i++) {
-                const selection = jewelSource(data,state,area,i);
-                if (!selection) continue;
-                const hole = state.board.findIndex((value,j) => !value && pixels[j] === selection.color);
-                if (hole >= 0) moved = Boolean(moveJewels(data,state,selection,'board',hole));
-            }
-            if (moved) break;
-        }
-        if (moved) continue;
-        const empty = state.tray.indexOf(0);
-        const wrong = state.board.findIndex((color,i) => color && color !== pixels[i]);
-        if (empty < 0 || wrong < 0) return false;
-        moveJewels(data,state,jewelSource(data,state,'board',wrong),'tray',empty);
+    const holes = new Map(), wrong = new Map();
+    let remaining = 0;
+    for (let i=0; i<pixels.length; i++) {
+        if (state.board[i] === pixels[i]) continue;
+        remaining++;
+        if (!wrong.has(state.board[i])) wrong.set(state.board[i],new Set());
+        wrong.get(state.board[i]).add(i);
     }
-    return false;
+    function changed(source,from,destination,to,color) {
+        if (source === 'board') {
+            wrong.get(color).delete(from);
+            const base = pixels[from];
+            if (!holes.has(base)) holes.set(base,new Set());
+            holes.get(base).add(from);
+        }
+        if (destination === 'board') {
+            const open = holes.get(pixels[to]);
+            open.delete(to);
+            if (!open.size) holes.delete(pixels[to]);
+            remaining--;
+        }
+    }
+    function firstWrong(requireDestination) {
+        let first = Infinity;
+        for (const [color,indices] of wrong) {
+            if (!requireDestination || holes.has(color)) first = Math.min(first,indices.values().next().value ?? Infinity);
+        }
+        return first;
+    }
+    for (let step=0; step<pixels.length*3 && remaining; step++) {
+        const traySource = state.tray.findIndex(color => holes.has(color));
+        const boardSource = firstWrong(true);
+        if (traySource >= 0 || Number.isFinite(boardSource)) {
+            const area = traySource >= 0 ? 'tray' : 'board';
+            const selection = jewelSource(data,state,area,traySource >= 0 ? traySource : boardSource);
+            moveJewels(data,state,selection,'board',Math.min(...holes.get(selection.color)),changed);
+            continue;
+        }
+        const empty = state.tray.indexOf(0), from = firstWrong(false);
+        if (empty < 0 || !Number.isFinite(from)) return false;
+        moveJewels(data,state,jewelSource(data,state,'board',from),'tray',empty,changed);
+    }
+    return remaining === 0;
 }
 
 function prepareJewels(pixels,width,height,options) {
