@@ -149,8 +149,20 @@ function renderMemory(context) {
 
 imageGames.set('picture-memory',{
     name:'ドット絵の記憶パズル',guide:'見本を覚えて、隠れたあとに色と位置を再現します。',
-    limit:8,colors:4,
-    sample:() => sampleImage(['010','213','020']),
+    limit:10,colors:4,
+    // 傘の自作サンプル。
+    sample:() => sampleImage([
+        '0000000000',
+        '0001111000',
+        '0011111100',
+        '0111111110',
+        '1111111111',
+        '0000200000',
+        '0000200000',
+        '0000200000',
+        '0022200000',
+        '0000000000',
+    ]),
     prepare(pixels,width,height,options) {
         if (options && !memoryDurations.includes(options.seconds)) throw Error('見本を表示する時間が不正です。');
         return {shareDuration:options?.seconds, colorCount:new Set(pixels.filter(Boolean)).size};

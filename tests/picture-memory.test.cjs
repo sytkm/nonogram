@@ -15,3 +15,11 @@ test('指定した見本時間を引き継ぎ、不正な保存や選択肢外�
     assert.equal(api.game.valid(data,{...state,ended:'clear'}),false);
     assert.throws(() => api.buildGameProblem(api.game,api.game.sample(),{seconds:12}));
 });
+
+test('10×10のサンプルは2色と空白で構成する', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample());
+    assert.equal(data.width,10);
+    assert.equal(data.height,10);
+    assert.equal(data.colorCount,2);
+    assert.ok(data.pixels.includes(0));
+});
