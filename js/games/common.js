@@ -1,6 +1,6 @@
 // 共通の画素データと、遊び方別の保存・共有を扱う。
 const imageGames = new Map();
-const gameKey = id => 'nonogram:game:' + id + ':v1';
+const gameKey = id => 'nonogram:game:' + id + ':v' + (imageGames.get(id)?.storageVersion ?? 1);
 const gameDraftKey = id => gameKey(id) + ':draft';
 const gameSharePrefix = extraGameSharePrefix;
 const imageGameSideLimit = 100;

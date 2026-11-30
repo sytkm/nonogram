@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="styles/start.css">
     <link rel="stylesheet" href="styles/play.css">
     <link rel="stylesheet" href="styles/dialogs.css">
-    <link rel="stylesheet" href="styles/image-games.css?v=pixel-jewel-layout">
+    <link rel="stylesheet" href="styles/image-games.css?v=pixel-jewel-tray">
     <script defer src="js/puzzle/mosaic-share.js?v=pixel-jewel-20"></script>
     <script defer src="js/puzzle/paint-by-number.js"></script>
     <script defer src="js/board/board-palette.js"></script>
@@ -17,9 +17,9 @@
     <script defer src="js/board/board-minimap.js"></script>
     <script defer src="js/board/board-settings.js?v=pixel-jewel-20"></script>
     <script defer src="js/play/play-clock.js"></script>
-    <script defer src="js/games/common.js?v=pixel-jewel-20"></script>
-    <script defer src="js/games/pixel-jewel.js?v=pixel-jewel-fit"></script>
-    <script defer src="js/games/page.js?v=pixel-jewel-layout"></script>
+    <script defer src="js/games/common.js?v=pixel-jewel-tray"></script>
+    <script defer src="js/games/pixel-jewel.js?v=pixel-jewel-tray"></script>
+    <script defer src="js/games/page.js?v=pixel-jewel-tray"></script>
 </head>
 <body class="image-games">
     <main class="extra-page">
@@ -35,7 +35,9 @@
                     <button id="pause-play" type="button"><span class="pause-icon" aria-hidden="true"></span><span id="game-pause-label">一時停止</span></button>
                 </div>
             </div>
-            <button id="game-menu-open" class="action-link" type="button" aria-haspopup="dialog">メニュー</button>
+            <button id="game-menu-open" class="action-link" type="button" aria-haspopup="dialog" aria-controls="game-menu">
+                <span aria-hidden="true">☰</span>&nbsp;メニュー
+            </button>
         </div>
         <p id="game-paused" hidden>一時停止中</p>
         <p id="game-message" role="status"></p>
@@ -77,6 +79,19 @@
             <h2 id="game-options-title">設定</h2>
             <label><input id="game-show-symbols" type="checkbox"> 色の記号を表示</label>
             <form method="dialog"><button class="action-link" autofocus>閉じる</button></form>
+        </dialog>
+        <dialog id="game-how-to" aria-labelledby="game-how-to-title">
+            <div class="dialog-heading">
+                <h2 id="game-how-to-title">遊び方</h2>
+                <form method="dialog"><button type="submit" autofocus>閉じる</button></form>
+            </div>
+            <ol>
+                <li>色が合っていないジュエルを押すと、上下左右と斜めにつながる同じ色のジュエルをまとめて選べます。選んだジュエルをもう一度押すと選択を解除できます。</li>
+                <li>下の置き場の空き枠か、盤面にある同じ色の空いた土台を押すと、空きの数だけ移せます。正しくはまったジュエルは固定されます。</li>
+                <li>ある色の土台をすべて埋めると、置き場が4枠ずつ、最大30枠まで増えます。開始時は10枠で、未完成の色が5色より少ない問題では最初からその分多く使えます。</li>
+                <li>すべての土台に正しい色のジュエルをはめるとクリアです。</li>
+            </ol>
+            <p>盤面はピンチや「＋」「−」で拡大・縮小できます。</p>
         </dialog>
         <dialog id="game-result" aria-labelledby="game-result-title">
             <h2 id="game-result-title">クリア！</h2>

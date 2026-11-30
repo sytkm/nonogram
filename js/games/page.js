@@ -168,6 +168,7 @@ function setupGamePlayHeader(context,clock) {
     const pause = byId('pause-play');
     const menu = byId('game-menu');
     const options = byId('game-options');
+    const guide = byId('game-how-to');
     const actions = byId('game-menu-actions');
     const opener = byId('game-menu-open');
     const setting = byId('game-show-symbols');
@@ -199,6 +200,26 @@ function setupGamePlayHeader(context,clock) {
     home.className = 'action-link';
     home.textContent = 'ホームに戻る';
     const settings = gameButton('設定',() => { setting.checked = boardSetting('showSymbols'); options.showModal(); });
+    const howTo = gameButton('遊び方',() => {
+        menu.close();
+        guide.showModal();
+    });
+    howTo.setAttribute('aria-haspopup','dialog');
+    howTo.setAttribute('aria-controls',guide.id);
+    guide.addEventListener('close',() => opener.focus({preventScroll:true}));
+    guide.addEventListener('click',event => {
+        if (event.target !== guide) return;
+        const rect = guide.getBoundingClientRect();
+        if (event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom) guide.close();
+    });
+    // ノノグラム同様、Safari のページ拡大をプレイ面だけで抑える。
+    for (const type of ['gesturestart','gesturechange']) {
+        document.addEventListener(type,event => {
+            if (!document.querySelector('dialog[open]') &&
+                event.target.closest?.('#game-play-header, #game-play, #game-paused')) event.preventDefault();
+        },{passive:false});
+    }
     const share = gameButton('問題の共有リンクをコピー',() => {
         menu.close();
         byId('game-share').click();
@@ -208,8 +229,11 @@ function setupGamePlayHeader(context,clock) {
         byId('game-reset').click();
         setPaused(false);
     });
-    actions.append(share,settings,reset,home);
+    actions.append(share,settings,howTo,reset,home);
     opener.onclick = () => menu.showModal();
+    menu.addEventListener('close',() => {
+        if (!document.querySelector('dialog[open]')) opener.focus({preventScroll:true});
+    });
     pause.onclick = () => setPaused(!paused);
     setting.onchange = () => { saveBoardSetting('showSymbols',setting.checked); context.update({persist:false}); };
     window.addEventListener('storage',event => {
