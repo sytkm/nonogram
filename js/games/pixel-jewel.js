@@ -1,8 +1,25 @@
-const jewelSlots = 20;
+const jewelSlots = 30;
+const jewelUnlockSteps = 5;
+const jewelSlotsPerColor = 4;
 const jewelTrayColumns = 10;
 
 function jewelTarget(data) {
     return data.target ?? data.pixels;
+}
+
+function jewelUnfinishedColors(target,board) {
+    const colors = new Set();
+    for (let i=0; i<target.length; i++) if (target[i] !== board[i]) colors.add(target[i]);
+    return colors;
+}
+
+function jewelTrayCapacity(data,state) {
+    const initial = data.initialUnfinishedColors;
+    if (!initial) return state.tray.length;
+    const unfinished = jewelUnfinishedColors(jewelTarget(data),state.board);
+    const completed = initial.size - unfinished.size;
+    const stepsLeft = Math.max(0,Math.min(jewelUnlockSteps,initial.size)-completed);
+    return jewelSlots - stepsLeft*jewelSlotsPerColor;
 }
 
 function groupJewelTray(tray) {
@@ -30,10 +47,11 @@ function jewelSource(data,state,area,index) {
 function moveJewels(data,state,selection,area,index,onMove) {
     if (!selection?.indices.length || selection.area === area && area === 'tray') return 0;
     const destination = area === 'board' ? state.board : state.tray;
-    if (destination[index] !== 0) return 0;
+    const limit = area === 'tray' ? jewelTrayCapacity(data,state) : destination.length;
+    if (index >= limit || destination[index] !== 0) return 0;
     const targets = area === 'board'
         ? connectedCells(index,data.width,data.height,i => destination[i] === 0 && jewelTarget(data)[i] === selection.color,true)
-        : Array.from({length:destination.length},(_,step) => (index+step)%destination.length).filter(i => destination[i] === 0);
+        : Array.from({length:limit},(_,step) => (index+step)%limit).filter(i => destination[i] === 0);
     const source = selection.area === 'board' ? state.board : state.tray;
     const moved = Math.min(selection.indices.length,targets.length);
     const held = selection.area === 'tray' ? selection.indices.length - moved : 0;
@@ -56,13 +74,16 @@ function jewelSolved(data,state) {
 
 function jewelCanContinue(data,state) {
     const openColors = new Set(jewelTarget(data).filter((color,i) => color && !state.board[i]));
+    const firstEmpty = state.tray.indexOf(0);
+    const hasTraySpace = firstEmpty >= 0 && firstEmpty < jewelTrayCapacity(data,state);
     return state.tray.some(color => openColors.has(color)) || state.board.some((color,i) =>
-        color && color !== jewelTarget(data)[i] && (state.tray.includes(0) || openColors.has(color)));
+        color && color !== jewelTarget(data)[i] && (hasTraySpace || openColors.has(color)));
 }
 
 function jewelGreedySolves(data, board) {
     const state = {board:board.slice(),tray:Array(jewelSlots).fill(0)};
     const pixels = jewelTarget(data);
+    const rules = {...data,initialUnfinishedColors:jewelUnfinishedColors(pixels,board)};
     const holes = new Map(), wrong = new Map();
     let remaining = 0;
     for (let i=0; i<pixels.length; i++) {
@@ -98,12 +119,12 @@ function jewelGreedySolves(data, board) {
         if (traySource >= 0 || Number.isFinite(boardSource)) {
             const area = traySource >= 0 ? 'tray' : 'board';
             const selection = jewelSource(data,state,area,traySource >= 0 ? traySource : boardSource);
-            moveJewels(data,state,selection,'board',Math.min(...holes.get(selection.color)),changed);
+            moveJewels(rules,state,selection,'board',Math.min(...holes.get(selection.color)),changed);
             continue;
         }
         const empty = state.tray.indexOf(0), from = firstWrong(false);
-        if (empty < 0 || !Number.isFinite(from)) return false;
-        moveJewels(data,state,jewelSource(data,state,'board',from),'tray',empty,changed);
+        if (empty < 0 || !Number.isFinite(from) ||
+            !moveJewels(rules,state,jewelSource(data,state,'board',from),'tray',empty,changed)) return false;
     }
     return remaining === 0;
 }
@@ -162,10 +183,12 @@ function prepareJewels(pixels,width,height,options) {
     const background = Math.max(...pixels)+1;
     const target = pixels.map(color => color || background);
     const data = {pixels,target,background,width,height};
-    const prepared = initialBoard => ({initialBoard,target,background});
+    const prepared = initialBoard => ({
+        initialBoard,target,background,initialUnfinishedColors:jewelUnfinishedColors(target,initialBoard),
+    });
     if (options) {
         const {board,slots} = options;
-        if (slots !== jewelSlots) throw Error('置き場の枠数が不正です。');
+        if (slots !== jewelSlots && slots !== 20) throw Error('置き場の枠数が不正です。');
         if (!validJewels(data,{board,tray:Array(jewelSlots).fill(0)}) ||
             board.every((color,i) => color === target[i])) throw Error('ジュエルの初期配置が不正です。');
         if (!jewelGreedySolves(data,board)) throw Error('この配置では解ける手順を確認できませんでした。');
@@ -178,7 +201,7 @@ function prepareJewels(pixels,width,height,options) {
         if (jewelGreedySolves(data,board)) return prepared(board);
     }
 
-    // 20枠で解けない配置を採用しない。次にまとまり同士の交換、最後に一組の交換を試す。
+    // 置き場の段階解放を含めて解ける配置を選ぶ。次にまとまり同士の交換、最後に一組の交換を試す。
     const swaps = groupedJewelSwaps(colors);
     function applySwaps(pairs) {
         const board = target.slice();
@@ -200,7 +223,8 @@ function validJewels(data,state) {
     const stored = [...state.board,...state.tray];
     if (stored.some(color => !Number.isInteger(color) || color < 0)) return false;
     const live = stored.filter(Boolean).sort((a,b) => a-b);
-    return original.length === live.length && original.every((color,i) => color === live[i]);
+    return state.tray.slice(jewelTrayCapacity(data,state)).every(color => !color) &&
+        original.length === live.length && original.every((color,i) => color === live[i]);
 }
 
 function setupJewelViewport(context,{grid,cells,viewport,tray,buttons}) {
@@ -313,24 +337,28 @@ function renderJewels(context) {
         chip.setAttribute('aria-hidden','true');
         element.replaceChildren(chip);
     }
+    const trayCapacity = jewelTrayCapacity(context,state);
     const selected = new Set(state.selection?.indices);
     const marked = [];
     function draw(element,area,i,color,base) {
         const playing = state.selection?.area === area && selected.has(i);
         const fixed = area === 'board' && color === base;
+        const locked = area === 'tray' && i >= trayCapacity;
         const name = element.dataset.focus;
         const old = view.values.get(name);
-        if (!old || old.color !== color || old.symbols !== showSymbols) {
+        if (!old || old.color !== color || old.symbols !== showSymbols || old.locked !== locked) {
             paint(element,color,base);
             const position = area === 'board'
                 ? (Math.floor(i/context.width)+1)+'行'+(i%context.width+1)+'列、土台 '+colorLabel(base)
                 : (i+1)+'枠目';
-            element.setAttribute('aria-label',position+'、'+(color ? colorLabel(color) : '空き')+(fixed ? '、固定済み' : ''));
-            element.setAttribute('aria-disabled',String(fixed));
+            const contents = locked ? '未解放' : color ? colorLabel(color) : '空き';
+            element.classList.toggle('jewel-locked',locked);
+            element.setAttribute('aria-label',position+'、'+contents+(fixed ? '、固定済み' : ''));
+            element.setAttribute('aria-disabled',String(fixed || locked));
         }
         if (!old || old.playing !== playing) element.setAttribute('aria-pressed',String(playing));
-        if (!old || old.color !== color || old.symbols !== showSymbols || old.playing !== playing) {
-            view.values.set(name,{color,symbols:showSymbols,playing});
+        if (!old || old.color !== color || old.symbols !== showSymbols || old.playing !== playing || old.locked !== locked) {
+            view.values.set(name,{color,symbols:showSymbols,playing,locked});
         }
         if (!old) element.onclick = () => act(area,i);
         if (playing) marked.push(element);
@@ -356,7 +384,7 @@ function renderJewels(context) {
 
 imageGames.set('pixel-jewel',{
     name:'Pixel Jewel', persistentBoard:true, playHeader:true, confirmSaveReplacement:false,
-    colors:15,
+    colors:15, storageVersion:2,
     // チューリップの自作サンプル。
     sample:() => sampleImage([
         '0000000000',

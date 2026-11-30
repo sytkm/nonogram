@@ -27,6 +27,7 @@
 .pixel-jewel-page #game-play-header { position: sticky; top: 0; z-index: 3; padding-block: .25rem .75rem; background: var(--ui-paper); border-bottom: 1px solid var(--ui-rule); }
 .pixel-jewel-page #game-actions > :is(#game-share, #game-reset) { display: none; }
 .pixel-jewel-page .extra-page { padding-top: .75rem; }
+.pixel-jewel-page :is(#game-play-header, #game-play, #game-paused) { touch-action: pan-x pan-y; }
 .extra-board-window { max-height: min(60dvh,38rem); }
 .jewel-stage { position: relative; }
 .jewel-board-window { height: min(52dvh, calc(var(--jewel-rows) * 2.75rem), max(13rem, 88vw)); margin-block: .7rem .35rem; padding: 0; }
@@ -36,6 +37,8 @@
 .jewel-tray .extra-cell { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid #746a5b85; border-radius: .14rem; }
 .jewel-tray { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: .14rem; margin-block: .7rem; padding: .29rem; max-width: 32.5rem; background: var(--ui-subtle); border: 1px solid var(--ui-rule); border-radius: .27rem; }
 .jewel-socket { position: absolute; inset: 11%; display: grid; place-items: center; border-radius: 23%; background: #62605c; color: #fff; box-shadow: inset 0 1px 3px #20201f55; pointer-events: none; }
+.jewel-tray .jewel-locked { cursor: default; background: #ddd9d5; }
+.jewel-locked .jewel-socket { background: #aaa49e; box-shadow: none; }
 .jewel-grid .extra-cell { min-height: 0; height: 100%; width: 100%; aspect-ratio: auto; }
 .jewel-grid { grid-auto-rows: minmax(0,1fr); }
 .jewel-chip { inset: 11%; border-radius: 23%; border-color: #30271e80; background:
@@ -51,3 +54,7 @@
 .jewel-overview .jewel-chip::before { display: none; }
 .extra-page #game-menu { width: min(24rem, calc(100% - 2rem)); }
 .extra-page #game-menu h2 { margin: 0; }
+
+.extra-page #game-how-to h2 { margin: 0; }
+#game-how-to ol { padding-inline-start: 1.5rem; }
+#game-how-to li + li { margin-top: .55rem; }

@@ -59,24 +59,24 @@ test('置き場は左詰めで同色をまとめ、取り出した色の残り�
     assert.deepEqual(packed,[2,2,1,1,0,0,0,0,0,0]);
 });
 
-test('20枠の問題を新IDで共有し、進捗を含めない', async () => {
+test('30枠の問題をPixel Jewelとして共有し、進捗を含めない', async () => {
     const data = api.buildGameProblem(api.game,api.sampleImage(['12','00']));
     const url = new URL(await api.gameShareURL('https://example.org/image-games.html','pixel-jewel',data.problem,api.game.options(data)));
     const shared = await api.decodePuzzleShare(url.hash,'#game=');
     assert.equal(shared.id,'pixel-jewel');
-    assert.equal(shared.options.slots,20);
+    assert.equal(shared.options.slots,30);
     assert.equal(shared.state,undefined);
     const opened = api.buildGameProblem(api.game,shared.problem,shared.options);
-    assert.equal(api.game.initial(opened).tray.length,20);
+    assert.equal(api.game.initial(opened).tray.length,30);
 });
 
-test('初期の色違いの多くが同じ色のまとまりに入り、20枠を使って解ける', () => {
+test('初期の色違いの多くが同じ色のまとまりに入り、段階解放の置き場で解ける', () => {
     const data = api.buildGameProblem(api.game,api.game.sample());
     const wrong = data.initialBoard.flatMap((color,i) => color === data.target[i] ? [] : [i]);
     const grouped = wrong.filter(i => api.gridNeighbors(i,data.width,data.height,true)
         .some(j => data.initialBoard[j] === data.initialBoard[i] && data.initialBoard[j] !== data.target[j]));
     assert.ok(grouped.length >= wrong.length*.9);
-    assert.equal(api.game.initial(data).tray.length,20);
+    assert.equal(api.game.initial(data).tray.length,30);
     assert.equal(api.jewelGreedySolves(data,data.initialBoard),true);
 });
 
@@ -87,4 +87,46 @@ test('3色が同数なら全マスを色違いにでき、多数色があると�
         assert.equal(fixed,expected);
         assert.equal(api.jewelGreedySolves(data,data.initialBoard),true);
     }
+});
+
+test('未完成が6色なら10枠から4枠ずつ解放し、5色で30枠に達する', () => {
+    const target = [1,2,3,4,5,6];
+    const board = [2,3,4,5,6,1];
+    const data = {width:6,height:1,pixels:target,initialUnfinishedColors:api.jewelUnfinishedColors(target,board)};
+    const state = {board,tray:Array(30).fill(0)};
+    assert.equal(api.jewelTrayCapacity(data,state),10);
+    const picked = api.jewelSource(data,state,'board',0);
+    assert.equal(api.moveJewels(data,state,picked,'tray',10),0);
+    assert.deepEqual([...picked.indices],[0]);
+    assert.equal(api.moveJewels(data,state,picked,'tray',0),1);
+    for (let color=1; color<=5; color++) {
+        assert.equal(api.jewelTrayCapacity(data,state),10 + 4*(color-1));
+        const from = 6-color;
+        const hole = color === 1 ? 0 : from+1;
+        assert.equal(api.moveJewels(data,state,api.jewelSource(data,state,'board',from),'board',hole),1);
+    }
+    assert.equal(api.jewelTrayCapacity(data,state),30);
+});
+
+test('未完成が2色なら22枠で始まり、固定済みの色を足さずクリア時に30枠になる', () => {
+    const target = [1,2,3];
+    const board = [2,1,3];
+    const data = {width:3,height:1,pixels:target,initialUnfinishedColors:api.jewelUnfinishedColors(target,board)};
+    const state = {board,tray:Array(30).fill(0)};
+    assert.equal(api.jewelTrayCapacity(data,state),22);
+    assert.equal(api.moveJewels(data,state,api.jewelSource(data,state,'board',0),'tray',21),1);
+    assert.equal(api.jewelTrayCapacity(data,state),22);
+    assert.equal(api.moveJewels(data,state,api.jewelSource(data,state,'board',1),'board',0),1);
+    assert.equal(api.jewelTrayCapacity(data,state),26);
+    assert.equal(api.moveJewels(data,state,api.jewelSource(data,state,'tray',0),'board',1),1);
+    assert.equal(api.jewelTrayCapacity(data,state),30);
+    assert.ok(api.jewelSolved(data,state));
+});
+
+test('20枠版の共有と同じ初期配置を30枠版で開く', () => {
+    const original = api.buildGameProblem(api.game,api.game.sample());
+    const opened = api.buildGameProblem(api.game,original.problem,{board:original.initialBoard,slots:20});
+    assert.deepEqual(opened.initialBoard,original.initialBoard);
+    assert.equal(api.game.initial(opened).tray.length,30);
+    assert.equal(api.jewelTrayCapacity(opened,api.game.initial(opened)),18);
 });
