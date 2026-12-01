@@ -188,7 +188,7 @@ function prepareJewels(pixels,width,height,options) {
     });
     if (options) {
         const {board,slots} = options;
-        if (slots !== jewelSlots && slots !== 20) throw Error('置き場の枠数が不正です。');
+        if (slots !== jewelSlots) throw Error('置き場の枠数が不正です。');
         if (!validJewels(data,{board,tray:Array(jewelSlots).fill(0)}) ||
             board.every((color,i) => color === target[i])) throw Error('ジュエルの初期配置が不正です。');
         if (!jewelGreedySolves(data,board)) throw Error('この配置では解ける手順を確認できませんでした。');

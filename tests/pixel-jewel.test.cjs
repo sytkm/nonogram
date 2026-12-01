@@ -123,10 +123,8 @@ test('未完成が2色なら22枠で始まり、固定済みの色を足さず�
     assert.ok(api.jewelSolved(data,state));
 });
 
-test('20枠版の共有と同じ初期配置を30枠版で開く', () => {
+test('旧20枠版の共有データを現行版の問題として扱わない', () => {
     const original = api.buildGameProblem(api.game,api.game.sample());
-    const opened = api.buildGameProblem(api.game,original.problem,{board:original.initialBoard,slots:20});
-    assert.deepEqual(opened.initialBoard,original.initialBoard);
-    assert.equal(api.game.initial(opened).tray.length,30);
-    assert.equal(api.jewelTrayCapacity(opened,api.game.initial(opened)),18);
+    assert.throws(() => api.buildGameProblem(api.game,original.problem,{board:original.initialBoard,slots:20}),
+        /置き場の枠数が不正/);
 });
