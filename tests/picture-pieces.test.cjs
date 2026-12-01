@@ -30,6 +30,30 @@ test('共有から同じ分割を復元し、配置済みの情報を送らな�
     assert.equal(api.buildGameProblem(api.game,record.problem,record.options).signatures.join('|'),data.signatures.join('|'));
 });
 
+test('従来の10マスのピースと並び順のない保存を復元できる', () => {
+    const pieces = [Array.from({length:10},(_,i) => i),Array.from({length:10},(_,i) => i+10)];
+    const data = api.buildGameProblem(api.game,api.sampleImage(['1'.repeat(20)]),{pieces});
+    const state = {placed:[0,null],selected:null};
+    assert.equal(api.game.valid(data,state),true);
+    let saves = 0;
+    const context = {...data,state,update(options) { assert.equal(options.render,false); saves++; }};
+    api.game.restore(context);
+    const order = state.trayOrder;
+    api.game.restore(context);
+    assert.equal(state.trayOrder,order);
+    assert.equal(saves,1);
+    assert.equal(api.game.valid(data,state),true);
+});
+
+test('置き場の順番をシャッフルし、保存では重複した順番を拒否する', () => {
+    assert.deepEqual(Array.from(api.shufflePieceOrder(4,() => 0)),[1,2,3,0]);
+    const data = api.buildGameProblem(api.game,api.game.sample());
+    const state = api.game.initial(data);
+    assert.equal(api.game.valid(data,state),true);
+    state.trayOrder = [0,0];
+    assert.equal(api.game.valid(data,state),false);
+});
+
 test('10×10のサンプルを選びやすい3つのピースに分ける', () => {
     const data = api.buildGameProblem(api.game,api.game.sample());
     assert.equal(data.width,10);
