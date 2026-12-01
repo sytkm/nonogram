@@ -45,8 +45,7 @@ window.onload = async function () {
             }
             const mosaic = hash.startsWith(mosaicSharePrefix);
             if (mosaic) {
-                openMosaic(await readMosaicShare(hash), { fromShare: true });
-                showFirstSharedGuide(true);
+                if (await openMosaic(await readMosaicShare(hash), { fromShare: true })) showFirstSharedGuide(true);
             } else {
                 await startPuzzle(await readPuzzleShare(hash), { shared: true, generated: true, fitOnStart: true }, guideBeforePlay);
             }

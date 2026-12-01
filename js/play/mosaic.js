@@ -52,7 +52,15 @@ function prepareMosaicDownload(link, canvas) {
     }, 'image/png');
 }
 
-function openMosaic(puzzle, { saved, fromShare = saved?.fromShare === true } = {}) {
+async function openMosaic(puzzle, { saved, fromShare = saved?.fromShare === true } = {}) {
+    if (!saved) {
+        const previous = readProgress();
+        if (previous) {
+            const choice = await chooseSavedGame('ノノグラム · ' + describeSavedProgress(previous));
+            if (choice === 'resume') await resumeNonogram(previous);
+            if (choice !== 'new') return false;
+        }
+    }
     const { matrix, palette, blank } = puzzle;
     const mosaic = splitMosaic(matrix, blank);
     mosaic.tiles.forEach((tile, index) => {
@@ -222,4 +230,6 @@ function openMosaic(puzzle, { saved, fromShare = saved?.fromShare === true } = {
             complete: tile.complete, board: tile.board, clock: tile.clock?.snapshot(),
         })),
     }), saved?.id, fromShare);
+    if (!saved) flushProgress(true);
+    return true;
 }

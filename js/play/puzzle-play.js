@@ -67,9 +67,18 @@ function updatePlayTime() {
 
 /** @param {((onClose: () => void) => boolean)} [openFirstGuide] - 初回案内を開いた場合は true。 */
 async function startPuzzle({ matrix, palette, blank }, options = {}, openFirstGuide) {
+    if (!options.board && !options.onReturn && !options.daily && !options.progressId) {
+        const saved = readProgress();
+        if (saved) {
+            const choice = await chooseSavedGame('ノノグラム · ' + describeSavedProgress(saved));
+            if (choice === 'resume') return resumeNonogram(saved);
+            if (choice !== 'new') return;
+        }
+    }
     suspendCurrentPuzzle();
     setPaintPresentation(false);
     const board = options.board ?? {};
+    let progressId = options.progressId;
     const hasSavedCells = Boolean(board.cells);
     const { rows: rowClues, columns: columnClues } = makePuzzleClues(matrix, blank);
     if (options.initialCheck) {
@@ -223,7 +232,7 @@ async function startPuzzle({ matrix, palette, blank }, options = {}, openFirstGu
         delete board.finished;
         delete board.paused;
         clock.reset();
-        await startPuzzle({ matrix, palette, blank }, { ...options, board, clock, fitOnStart: true });
+        await startPuzzle({ matrix, palette, blank }, { ...options, board, clock, progressId, fitOnStart: true });
         queueProgressSave();
         document.getElementById('canvas').focus({ preventScroll: true });
     };
@@ -231,7 +240,7 @@ async function startPuzzle({ matrix, palette, blank }, options = {}, openFirstGu
         const { sample, shared, generated, shareSource } = options;
         // Retain short legacy links for resume without storing large source PNGs.
         const savedShareSource = shareSource?.length <= maxPuzzleShareLength ? shareSource : undefined;
-        setProgressSource(() => ({
+        progressId = setProgressSource(() => ({
             kind: 'board',
             puzzle: { matrix, palette, blank },
             options: { sample, shared, generated, shareSource: savedShareSource },
@@ -249,4 +258,5 @@ async function startPuzzle({ matrix, palette, blank }, options = {}, openFirstGu
         if (activeBoard === controls && !playPanel.hidden && !board.paused && !board.finished) clock.start();
     };
     if (!openFirstGuide?.(startTime)) startTime();
+    if (!options.onReturn && !options.progressId) flushProgress(true);
 }

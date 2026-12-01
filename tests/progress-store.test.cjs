@@ -28,17 +28,16 @@ function setup(maxLength = Infinity) {
     return { context, elements, setSaved: value => { stored = value; } };
 }
 
-test('問題を開くだけでは上書きせず、編集後の保存を画面遷移前に確定できる', () => {
-    const { context } = setup();
-    context.setProgressSource(() => ({ kind: 'board', puzzle, board: { cells: [[1]] } }), 'first');
+test('開始時に初期盤面を保存し、別の画面の古い盤面で上書きしない', () => {
+    const { context, setSaved } = setup();
+    const first = context.setProgressSource(() => ({ kind: 'board', puzzle, board: { cells: [[0, 0]] } }));
+    assert.equal(context.flushProgress(true), true);
+    assert.equal(context.readProgress().id, first);
+
+    setSaved(JSON.stringify({ id: 'second', kind: 'mosaic', puzzle, tiles: [{ complete: false }] }));
     context.queueProgressSave();
-    context.setProgressSource(() => ({ kind: 'mosaic', puzzle, tiles: [{ complete: true }] }), 'second');
-    context.flushProgress();
-    assert.equal(context.readProgress().id, 'first');
-    context.queueProgressSave();
-    context.flushProgress();
+    assert.equal(context.flushProgress(), false);
     assert.equal(context.readProgress().id, 'second');
-    assert.equal(context.readProgress().tiles[0].complete, true);
 });
 
 test('容量が足りないときも、履歴を省いて現在の盤面と時間を保存する', () => {

@@ -105,18 +105,27 @@ function updateResumeButton(saved = readProgress()) {
  */
 function setProgressSource(snapshot, id, fromShare = false, dailyDate, storageKey = PROGRESS_KEY) {
     flushProgress();
-    progressSession = { snapshot, id: id ?? (Date.now() + '-' + Math.random()), fromShare, dailyDate, storageKey };
+    const previous = dailyDate ? readDailyProgress(dailyDate) : readProgress(storageKey);
+    progressSession = { snapshot, id: id ?? (Date.now() + '-' + Math.random()), fromShare,
+        dailyDate, storageKey, expectedId: id ?? previous?.id };
+    return progressSession.id;
 }
 
 function writeProgress() {
     try {
-        const { snapshot, id, dailyDate, storageKey } = progressSession;
+        const { snapshot, id, dailyDate, storageKey, expectedId } = progressSession;
         const record = { id, ...snapshot(), dailyDate, savedAt: Date.now() };
         const key = dailyDate ? DAILY_PROGRESS_KEY : storageKey;
+        const previous = dailyDate ? readDailyProgress(dailyDate) : readProgress(storageKey);
+        if (previous && previous.id !== expectedId) {
+            document.getElementById('progress-warning').textContent =
+                '別の画面で保存したゲームを保持しています。この画面の進み具合は保存されません。';
+            return false;
+        }
         if (dailyDate) {
             // 日付をまたいで開いたままの盤面や、別タブの未完成盤面で上書きしない。
             if (dailyDate !== dailyDay().key) return false;
-            if (readDailyProgress(dailyDate)?.board.finished && !record.board.finished) return false;
+            if (previous?.board.finished && !record.board.finished) return false;
         }
         try {
             localStorage.setItem(key, JSON.stringify(record));
@@ -127,6 +136,7 @@ function writeProgress() {
                 key === 'past' || key === 'future' ? undefined : value
             ));
         }
+        progressSession.expectedId = id;
         document.getElementById('progress-warning').textContent = '';
         if (dailyDate) updateDailyPuzzleButton();
         else if (storageKey === PAINT_PROGRESS_KEY) updatePaintResumeButton();
@@ -161,6 +171,7 @@ function saveProgressForHome(replace = false) {
     if (!progressSession?.fromShare) return 'ready';
     const saved = readProgress(progressSession.storageKey);
     if (!replace && pendingProgress === undefined && saved && saved.id !== progressSession.id) return 'conflict';
+    if (replace) progressSession.expectedId = saved?.id;
     return flushProgress(true) ? 'ready' : 'failed';
 }
 
@@ -226,24 +237,28 @@ function setupProgressRestore() {
             return;
         }
         try {
-            if (saved.kind === 'mosaic') {
-                openMosaic(saved.puzzle, { saved });
-            } else {
-                const options = { ...saved.options };
-                const puzzle = { ...saved.puzzle };
-                if (options.sample && !options.shared) {
-                    puzzle.palette = decodeLegacyPng(samplePNG).palette;
-                    options.shareSource = samplePNG;
-                }
-                await startPuzzle(puzzle, {
-                    ...options,
-                    board: saved.board,
-                    clock: createPlayClock(undefined, saved.clock),
-                    progressId: saved.id,
-                });
-            }
+            await resumeNonogram(saved);
         } catch {
             document.getElementById('progress-warning').textContent = '前回の問題を開けませんでした。元の画像や共有リンクから、もう一度問題を開いてください。';
         }
     };
+}
+
+async function resumeNonogram(saved) {
+    if (saved.kind === 'mosaic') {
+        await openMosaic(saved.puzzle, { saved });
+    } else {
+        const options = { ...saved.options };
+        const puzzle = { ...saved.puzzle };
+        if (options.sample && !options.shared) {
+            puzzle.palette = decodeLegacyPng(samplePNG).palette;
+            options.shareSource = samplePNG;
+        }
+        await startPuzzle(puzzle, {
+            ...options,
+            board: saved.board,
+            clock: createPlayClock(undefined, saved.clock),
+            progressId: saved.id,
+        });
+    }
 }

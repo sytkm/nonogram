@@ -343,7 +343,7 @@ function renderJewels(context) {
 }
 
 imageGames.set('pixel-jewel',{
-    name:'Pixel Jewel', persistentBoard:true, symbolSettings:true, confirmSaveReplacement:false,
+    name:'Pixel Jewel', persistentBoard:true, symbolSettings:true,
     colors:15, storageVersion:2,
     howTo:[
         '色が合っていないジュエルを押すと、上下左右と斜めにつながる同じ色のジュエルをまとめて選べます。選んだジュエルをもう一度押すと選択を解除できます。',

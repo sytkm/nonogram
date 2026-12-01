@@ -7,7 +7,18 @@ async function setupImageGamePage() {
     const id = url.searchParams.get('game') ?? shared?.id;
     const game = imageGames.get(id);
     const message = text => { byId('game-message').textContent = text; };
-    const read = key => JSON.parse(localStorage.getItem(gameKey(key)));
+    function read(key) {
+        try { return JSON.parse(localStorage.getItem(gameKey(key))); }
+        catch { return null; }
+    }
+    function readPlayableSave() {
+        const record = read(id);
+        if (record?.version !== 1) return null;
+        try {
+            const data = buildGameProblem(game, record.problem, record.options);
+            return game.valid(data, record.state) ? {record, data} : null;
+        } catch { return null; }
+    }
     const save = record => localStorage.setItem(gameKey(id),JSON.stringify(record));
     const errorMessage = '保存された問題や共有リンクを開けませんでした。サンプルか元の画像から開き直してください。';
 
@@ -52,21 +63,35 @@ async function setupImageGamePage() {
         try {
             const kind = url.searchParams.get('start');
             let record;
-            let fromSave = false;
+            let fromSave = kind === 'resume' && !url.hash;
+            const previous = readPlayableSave();
+            const expected = previous?.record ?? read(id);
             if (url.hash) {
                 record = shared?.id === id ? shared : null;
             } else if (kind === 'resume') {
-                record = read(id);
-                fromSave = true;
+                record = previous?.record;
             } else if (kind === 'draft') {
                 record = JSON.parse(sessionStorage.getItem(gameDraftKey(id)));
             } else if (kind === 'sample') {
                 record = {version:1, problem:game.sample(), options:game.sampleOptions?.()};
             }
             if (record?.version !== 1) throw Error(errorMessage);
-            const data = buildGameProblem(game, record.problem, record.options);
+            let data = fromSave ? previous.data : buildGameProblem(game, record.problem, record.options);
+            if (!fromSave && previous) {
+                const {width, height} = previous.data;
+                const status = previous.record.clock?.finished ? 'クリア済み' : '未クリア';
+                const choice = await chooseSavedGame(game.name + ' · ' + width + '×' + height + 'マス · ' + status);
+                if (choice === 'resume') {
+                    fromSave = true;
+                    record = previous.record;
+                    data = previous.data;
+                } else if (choice !== 'new') {
+                    showList();
+                    byId('game-title').focus();
+                    return;
+                }
+            }
             let state = fromSave ? record.state : game.initial(data);
-            if (fromSave && !game.valid(data,state)) throw Error(errorMessage);
             const playClock = restoreGameClock(fromSave ? record.clock : null);
             let paused = false;
             loadBoardSettings();
@@ -74,11 +99,10 @@ async function setupImageGamePage() {
             const resultDialog = byId('game-result');
             const resultButton = byId('game-result-open');
             const body = byId('game-body');
-            let previous;
-            try { previous = read(id); } catch { /* storage unavailable */ }
-            let lastRevision = fromSave ? previous?.revision : undefined;
+            let expectedId = expected?.recordId;
+            let expectedRevision = expected?.revision;
             let saving = true;
-            let ownRecord = previous?.recordId && fromSave ? previous.recordId : String(Date.now()) + '-' + Math.random();
+            const ownRecord = (fromSave && record.recordId) || String(Date.now()) + '-' + Math.random();
             const context = {
                 ...data, body, message,
                 get state() { return state; },
@@ -90,15 +114,15 @@ async function setupImageGamePage() {
                     if (persist && saving) {
                         try {
                             const current = read(id);
-                            const changed = current && (current.recordId !== ownRecord || current.revision !== lastRevision);
-                            if (changed && game.confirmSaveReplacement !== false && !confirm('このパズルの前回の保存を、この問題で上書きしますか？')) {
+                            if (current?.recordId !== expectedId || current?.revision !== expectedRevision) {
                                 saving = false;
-                                byId('game-storage-note').textContent = '前回の保存を保持しています。この問題は保存されません。';
-                            }
-                            if (saving) {
-                                lastRevision = String(Date.now()) + '-' + Math.random();
-                                save({version:1,recordId:ownRecord,revision:lastRevision,problem:data.problem,
+                                byId('game-storage-note').textContent = '別の画面で保存が更新されたため、この画面からの保存を停止しました。';
+                            } else {
+                                const revision = String(Date.now()) + '-' + Math.random();
+                                save({version:1,recordId:ownRecord,revision,problem:data.problem,
                                     options:game.options?.(data,state),state,clock:playClock.snapshot()});
+                                expectedId = ownRecord;
+                                expectedRevision = revision;
                             }
                         } catch {
                             saving = false;
@@ -161,6 +185,7 @@ async function setupImageGamePage() {
             renderGame();
             const result = game.result?.(context);
             if (result) { playClock.finish(); context.complete(...result,false); }
+            if (!fromSave) context.update({render:false});
             byId('game-title').focus();
         } catch (error) { message(error.message || errorMessage); showList(); }
     }

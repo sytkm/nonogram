@@ -12,13 +12,14 @@
     <script src="js/play/play-clock.js?v=paint-by-number"></script>
     <script src="js/board/board-tools.js?v=clue-eyedropper"></script>
     <script src="js/puzzle/line-logic.js"></script>
-    <script src="js/play/progress-store.js?v=paint-by-number"></script>
+    <script src="js/ui/replace-saved-game.js"></script>
+    <script src="js/play/progress-store.js?v=start-save"></script>
     <script src="js/puzzle/puzzle-quality.js?v=line-solvability"></script>
     <script src="js/play/daily-puzzle.js?v=magazine-puzzle-colors"></script>
     <script src="js/puzzle/quality-controls.js?v=clue-labels"></script>
     <script src="js/puzzle/mosaic-share.js?v=next-puzzles"></script>
     <script src="js/puzzle/paint-by-number.js?v=next-puzzles"></script>
-    <script src="js/play/mosaic.js?v=mosaic-always-visible"></script>
+    <script src="js/play/mosaic.js?v=start-save"></script>
     <script src="js/ui/share-controls.js?v=play-sharing"></script>
     <script src="js/ui/guide-tabs.js?v=preview-tabs"></script>
     <script src="js/puzzle/puzzle-rules.js?v=shared-clues"></script>
@@ -32,20 +33,20 @@
     <script src="js/board/board-sound.js?v=paint-sound-styles"></script>
     <script src="js/board/board-controller.js?v=paint-by-number"></script>
     <script src="js/play/play-dialogs.js?v=paint-by-number"></script>
-    <script src="js/play/puzzle-play.js?v=paint-by-number"></script>
-    <script src="js/play/paint-by-number-play.js"></script>
+    <script src="js/play/puzzle-play.js?v=start-save"></script>
+    <script src="js/play/paint-by-number-play.js?v=start-save"></script>
     <script src="js/games/common.js?v=next-puzzles"></script>
     <script src="js/games/pixel-jewel.js?v=pixel-jewel-current-share"></script>
     <script src="js/games/picture-pieces.js?v=piece-tray-order"></script>
     <script src="js/games/color-stream.js?v=next-puzzles"></script>
     <script src="js/games/picture-memory.js?v=next-puzzles"></script>
     <script src="js/games/entries.js?v=pieces-preview-size" defer></script>
-    <script src="js/app.js?v=paint-by-number"></script>
+    <script src="js/app.js?v=start-save"></script>
     <link rel="stylesheet" href="styles/start.css?v=pixel-jewel-20">
     <link rel="stylesheet" href="styles/play.css?v=paint-by-number">
     <link rel="stylesheet" href="styles/dialogs.css?v=image-crop">
     <link rel="stylesheet" href="styles/mosaic.css?v=puzzle-magazine">
-    <script src="js/ui/dialog-dismiss.js?v=paint-by-number" defer></script>
+    <script src="js/ui/dialog-dismiss.js?v=start-save" defer></script>
     <title>画像でノノグラム</title>
 </head>
 
@@ -388,14 +389,15 @@
         <p id="paint-share-status" role="status"></p>
         <div id="paint-share-actions"><div data-share-actions="塗り絵"></div></div>
     </dialog>
-    <dialog id="paint-replace-dialog" aria-labelledby="paint-replace-title">
+    <dialog id="replace-game-dialog" aria-labelledby="replace-game-title">
         <form method="dialog">
-            <h2 id="paint-replace-title">塗り絵の保存を入れ替える</h2>
-            <p id="paint-replace-summary"></p>
-            <p>新しい塗り絵を始めると、前の塗り絵の保存は上書きされます。ノノグラムの保存は残ります。</p>
+            <h2 id="replace-game-title">保存したゲームがあります</h2>
+            <p id="replace-game-summary"></p>
+            <p>新しく始めると、上に表示した保存は上書きされます。</p>
             <div class="toolbar-group">
                 <button type="submit" value="cancel" class="action-link" autofocus>キャンセル</button>
-                <button type="submit" value="replace" class="action-link">新しい塗り絵を始める</button>
+                <button type="submit" value="new" class="action-link">新しく始める</button>
+                <button type="submit" value="resume" class="action-link">保存したゲームを遊ぶ</button>
             </div>
         </form>
     </dialog>
