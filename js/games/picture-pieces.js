@@ -53,6 +53,15 @@ function preparePicturePieces(pixels,width,height,options) {
     return {pieces, holes, signatures:pieces.map(cells => pieceSignature(pixels,width,cells))};
 }
 
+function shufflePieceOrder(length,random = Math.random) {
+    const order = Array.from({length},(_,id) => id);
+    for (let i = order.length-1; i > 0; i--) {
+        const j = Math.floor(random() * (i+1));
+        [order[i],order[j]] = [order[j],order[i]];
+    }
+    return order;
+}
+
 function pieceIcon(context, cells) {
     const x = Math.min(...cells.map(i => i % context.width));
     const y = Math.floor(cells[0] / context.width);
@@ -128,8 +137,9 @@ function renderPieces(context) {
         cell.onclick = () => place(i);
     });
     const buttons = [];
-    pieces.forEach((indices,id) => {
-        if (state.placed.includes(id)) return;
+    state.trayOrder.forEach(id => {
+        if (placed.has(id)) return;
+        const indices = pieces[id];
         let suppressClick = false;
         const button = gameButton('', () => {
             if (!suppressClick) select(selected === id ? null : id);
@@ -261,10 +271,19 @@ imageGames.set('picture-pieces', {
         '0000000000',
     ]),
     prepare:preparePicturePieces,
-    initial:context => ({placed:context.pieces.map(() => null),selected:null}),
+    initial:context => ({placed:context.pieces.map(() => null),selected:null,trayOrder:shufflePieceOrder(context.pieces.length)}),
+    restore(context) {
+        if (context.state.trayOrder) return;
+        context.state.trayOrder = shufflePieceOrder(context.pieces.length);
+        context.update({render:false});
+    },
     options:context => ({pieces:context.pieces}),
     valid(context,state) {
         if (!Array.isArray(state?.placed) || state.placed.length !== context.pieces.length) return false;
+        const {trayOrder} = state;
+        if (trayOrder !== undefined && (!Array.isArray(trayOrder) || trayOrder.length !== context.pieces.length ||
+            new Set(trayOrder).size !== context.pieces.length ||
+            trayOrder.some(id => !Number.isInteger(id) || !context.pieces[id]))) return false;
         const ids = state.placed.filter(id => id !== null);
         return (state.selected === null || Number.isInteger(state.selected) && context.pieces[state.selected] && !ids.includes(state.selected)) &&
             new Set(ids).size === ids.length && state.placed.every((id,hole) =>
