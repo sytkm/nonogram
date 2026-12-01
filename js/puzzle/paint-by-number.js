@@ -17,6 +17,11 @@ function paintPuzzleProblem(puzzle) {
 function normalizePaintPuzzle(puzzle) {
     const problem = paintPuzzleProblem(puzzle);
     if (problem) throw new Error(problem);
+    return normalizePuzzlePalette(puzzle);
+}
+
+/** 使用する色だけを残し、空白を0に揃える。 */
+function normalizePuzzlePalette(puzzle) {
     const colors = [...new Set(puzzle.matrix.flat())].filter(color => color !== puzzle.blank).sort((a, b) => a - b);
     const indices = new Map(colors.map((color, index) => [color, index + 1]));
     return {

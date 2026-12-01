@@ -25,7 +25,9 @@ async function puzzleShareURL(pageURL, { matrix, palette, blank }, prefix = norm
 
 async function encodePuzzleShare(pageURL, prefix, data) {
     const json = JSON.stringify(data);
-    const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'));
+    const payload = new Blob([json]);
+    if (payload.size > shareBytesLimit(prefix)) return null;
+    const stream = payload.stream().pipeThrough(new CompressionStream('gzip'));
     const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
     if (bytes.length > shareLengthLimit(prefix) * 3 / 4) return null;
     const encoded = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -86,11 +88,15 @@ async function decodePuzzleShare(hash, prefix) {
     return JSON.parse(json);
 }
 
-function isValidSharedPuzzle({ matrix, palette, blank }, split) {
+function isValidSharedPuzzle(puzzle, split) {
+    return isValidPuzzleData(puzzle, { split, maxColors: 256 });
+}
+
+function isValidPuzzleData({ matrix, palette, blank }, { split = false, maxColors = Infinity } = {}) {
     const width = matrix?.[0]?.length;
     if (!Array.isArray(matrix) || !Array.isArray(matrix[0]) || !width ||
         width * matrix.length > maxSharedPuzzleCells || (split && !canSplitPuzzle(matrix))) return false;
-    if (!Array.isArray(palette) || !palette.length || palette.length > 256 ||
+    if (!Array.isArray(palette) || !palette.length || palette.length > maxColors ||
         !Number.isInteger(blank) || blank < 0 || blank > palette.length) return false;
 
     return palette.every(color => Array.isArray(color) && color.length === 3 &&

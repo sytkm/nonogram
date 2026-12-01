@@ -1,0 +1,239 @@
+const minPiecePixels = 10;
+
+function splitPicture(pixels, width, height) {
+    const pending = new Set(pixels.flatMap((color,i) => color ? [i] : []));
+    const groups = [];
+    const owner = Array(pixels.length).fill(-1);
+    while (pending.size) {
+        const start = pending.values().next().value;
+        const cells = connectedCells(start,width,height,i => pending.has(i) && pixels[i] === pixels[start],false,36);
+        cells.forEach(i => { pending.delete(i); owner[i] = groups.length; });
+        groups.push(cells);
+    }
+    for (let g = 0; g < groups.length; g++) {
+        const cells = groups[g];
+        if (!cells.length || cells.length >= minPiecePixels) continue;
+        const borders = new Map();
+        for (const i of cells) for (const j of gridNeighbors(i,width,height)) {
+            const other = owner[j];
+            if (other < 0 || other === g) continue;
+            borders.set(other, (borders.get(other) ?? 0) + (pixels[i] === pixels[j] ? 2 : 1));
+        }
+        const target = [...borders].sort((a,b) => b[1]-a[1] || groups[a[0]].length-groups[b[0]].length || a[0]-b[0])[0]?.[0];
+        if (target === undefined) continue;
+        groups[target].push(...cells);
+        cells.forEach(i => { owner[i] = target; });
+        groups[g] = [];
+    }
+    return groups.filter(cells => cells.length).map(cells => cells.sort((a,b) => a-b));
+}
+
+function pieceSignature(pixels, width, indices) {
+    const x = Math.min(...indices.map(i => i%width));
+    const y = Math.floor(indices[0]/width);
+    return indices.map(i => [i%width-x,Math.floor(i/width)-y,pixels[i]].join(':')).join(',');
+}
+
+function preparePicturePieces(pixels,width,height,options) {
+    const pieces = options?.pieces ?? splitPicture(pixels,width,height);
+    const seen = new Set();
+    if (!Array.isArray(pieces) || !pieces.length) throw Error('ピースを作れる画像を選んでください。');
+    for (const cells of pieces) {
+        if (!Array.isArray(cells) || cells.length < minPiecePixels ||
+            cells.some((i,n) => !Number.isInteger(i) || !pixels[i] || seen.has(i) || (n && cells[n-1] >= i))) {
+            throw Error('10マス以上のピースに分けられません。画像を切り抜くか別の画像を選んでください。');
+        }
+        const members = new Set(cells);
+        if (connectedCells(cells[0],width,height,i => members.has(i)).length !== cells.length) throw Error('ピースの形が不正です。');
+        cells.forEach(i => seen.add(i));
+    }
+    if (seen.size !== pixels.filter(Boolean).length) throw Error('ピースに抜けがあるため開けません。');
+    const holes = Array(pixels.length).fill(-1);
+    pieces.forEach((cells,id) => cells.forEach(i => { holes[i] = id; }));
+    return {pieces, holes, signatures:pieces.map(cells => pieceSignature(pixels,width,cells))};
+}
+
+function pieceIcon(context, cells) {
+    const x = Math.min(...cells.map(i => i % context.width));
+    const y = Math.floor(cells[0] / context.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(...cells.map(i => i % context.width))-x+1;
+    canvas.height = Math.floor(cells.at(-1)/context.width)-y+1;
+    const draw = canvas.getContext('2d');
+    for (const i of cells) {
+        draw.fillStyle = 'rgb(' + context.problem.palette[context.pixels[i]].join(',') + ')';
+        draw.fillRect(i%context.width-x,Math.floor(i/context.width)-y,1,1);
+    }
+    return canvas;
+}
+
+function renderPieces(context) {
+    const {state, body, pieces, holes, signatures} = context;
+    const {grid,cells} = gameBoard(context,'ピースの配置先');
+    const window = document.createElement('div');
+    window.className = 'extra-board-window';
+    window.append(grid);
+    const tray = document.createElement('div');
+    tray.className = 'extra-tray piece-tray';
+    tray.setAttribute('role','group');
+    tray.setAttribute('aria-label','未配置のピース');
+    const count = document.createElement('p');
+    const remaining = pieces.length-state.placed.filter(id => id !== null).length;
+    count.textContent = '残り ' + remaining + ' 個';
+    let selected = state.placed.includes(state.selected) ? null : state.selected;
+    function highlight() {
+        for (const item of tray.children) item.setAttribute('aria-pressed',String(Number(item.dataset.piece) === selected));
+    }
+    function select(id) { selected = id; state.selected = id; highlight(); }
+    function place(index) {
+        if (selected === null || holes[index] < 0 || state.placed[holes[index]] !== null) return;
+        const hole = holes[index];
+        if (signatures[hole] !== signatures[selected]) {
+            context.message('ピースが合いません。別の位置を選んでください。');
+            return;
+        }
+        state.placed[hole] = selected;
+        state.selected = null;
+        context.message('');
+        context.update();
+        if (remaining === 1) context.complete('クリア！', pieceResult(context));
+        else body.querySelector('.piece-tray button')?.focus({preventScroll:true});
+    }
+    cells.forEach((cell,i) => {
+        const hole = holes[i];
+        const waiting = hole >= 0 && state.placed[hole] === null;
+        setGameCell(cell,context,i,waiting ? 0 : context.pixels[i],hole < 0 ? '背景' : waiting ? '未配置' : '配置済み',!waiting);
+        cell.classList.toggle('piece-hole',waiting);
+        if (hole >= 0) {
+            const [top,right,bottom,left] = [i-context.width,i+1,i+context.width,i-1];
+            for (const [side,other] of [['top',top],['right',right],['bottom',bottom],['left',left]]) {
+                const edge = side === 'left' && i%context.width === 0 || side === 'right' && i%context.width === context.width-1;
+                cell.style.setProperty('border-' + side + '-color',!waiting || hole !== holes[other] || edge ? 'var(--ui-rule)' : 'transparent');
+            }
+        }
+        cell.dataset.cell = i;
+        cell.onclick = () => place(i);
+    });
+    const buttons = [];
+    pieces.forEach((indices,id) => {
+        if (state.placed.includes(id)) return;
+        let suppressClick = false;
+        const button = gameButton('', () => {
+            if (!suppressClick) select(selected === id ? null : id);
+        });
+        button.setAttribute('aria-label','ピース ' + (id+1) + '、' + indices.length + ' マス');
+        button.dataset.piece = id;
+        button.dataset.focus = 'piece-' + id;
+        button.append(pieceIcon(context,indices));
+        button.onpointerdown = event => {
+            if (event.button !== 0 || !event.isPrimary) return;
+            const startX = event.clientX, startY = event.clientY;
+            const pointerId = event.pointerId;
+            let ghost;
+            button.setPointerCapture(pointerId);
+            function endDrag() {
+                ghost?.remove();
+                button.onpointermove = button.onpointerup = button.onpointercancel = button.onlostpointercapture = null;
+            }
+            button.onpointermove = move => {
+                if (move.pointerId !== pointerId || Math.hypot(move.clientX-startX,move.clientY-startY) < 8 && !ghost) return;
+                if (!ghost) {
+                    ghost = pieceIcon(context,indices);
+                    ghost.className = 'piece-ghost';
+                    document.body.append(ghost);
+                    select(id);
+                }
+                ghost.style.left = move.clientX + 'px';
+                ghost.style.top = move.clientY + 'px';
+            };
+            button.onpointercancel = button.onlostpointercapture = endDrag;
+            button.onpointerup = end => {
+                if (end.pointerId !== pointerId) return;
+                const dragged = Boolean(ghost);
+                endDrag();
+                if (!dragged) return;
+                suppressClick = true;
+                setTimeout(() => { suppressClick = false; },0);
+                const cell = document.elementFromPoint(end.clientX,end.clientY)?.closest('.extra-cell');
+                const hit = cell && grid.contains(cell) ? Number(cell.dataset.cell) : -1;
+                const correct = index => holes[index] >= 0 && state.placed[holes[index]] === null &&
+                    signatures[holes[index]] === signatures[id];
+                if (correct(hit)) return place(hit);
+                const bounds = grid.getBoundingClientRect();
+                if (end.clientX < bounds.left-8 || end.clientX > bounds.right+8 ||
+                    end.clientY < bounds.top-8 || end.clientY > bounds.bottom+8) return;
+                const nearby = new Map();
+                cells.forEach((target,index) => {
+                    if (!correct(index)) return;
+                    const rect = target.getBoundingClientRect();
+                    if (end.clientX >= rect.left-8 && end.clientX <= rect.right+8 &&
+                        end.clientY >= rect.top-8 && end.clientY <= rect.bottom+8) nearby.set(holes[index],index);
+                });
+                if (nearby.size === 1) place(nearby.values().next().value);
+                else context.message('ピースが合いません。別の位置を選んでください。');
+            };
+        };
+        buttons.push(button);
+        tray.append(button);
+    });
+    setupGameArrows(tray,buttons);
+    highlight();
+    body.onkeydown = event => { if (event.key === 'Escape') select(null); };
+    const trayNavigation = document.createElement('div');
+    trayNavigation.className = 'toolbar-group';
+    const previous = gameButton('前のピース',() => tray.scrollBy({left:-Math.max(70,tray.clientWidth-70)}));
+    const next = gameButton('次のピース',() => tray.scrollBy({left:Math.max(70,tray.clientWidth-70)}));
+    trayNavigation.append(previous,next);
+    function refreshNavigation() {
+        trayNavigation.hidden = tray.scrollWidth <= tray.clientWidth + 1;
+        previous.disabled = tray.scrollLeft <= 1;
+        next.disabled = tray.scrollLeft + tray.clientWidth >= tray.scrollWidth - 1;
+    }
+    tray.onscroll = refreshNavigation;
+    requestAnimationFrame(refreshNavigation);
+    body.append(window,count,tray,trayNavigation);
+}
+
+function pieceResult(context) {
+    const image = gamePicture(context);
+    const download = document.createElement('a');
+    download.className = 'action-link';
+    download.textContent = '完成画像を保存';
+    download.href = image.toDataURL('image/png');
+    download.download = 'picture-pieces.png';
+    return [image,download];
+}
+
+imageGames.set('picture-pieces', {
+    name:'絵合わせ', guide:'下からピースを選び、紺色の部分にはめます。',
+    useSourceImage:true,
+    normalizeProblem(source) {
+        if (!source || !isValidPuzzleData(source)) throw Error('画像のデータを読み直してください。');
+        return normalizePuzzlePalette(source);
+    },
+    // キノコの自作サンプル。
+    sample:() => sampleImage([
+        '0001111000',
+        '0011111100',
+        '0111111110',
+        '0111111110',
+        '0004444000',
+        '0004444000',
+        '0004444000',
+        '0033333300',
+        '0033333300',
+        '0000000000',
+    ]),
+    prepare:preparePicturePieces,
+    initial:context => ({placed:context.pieces.map(() => null),selected:null}),
+    options:context => ({pieces:context.pieces}),
+    valid(context,state) {
+        if (!Array.isArray(state?.placed) || state.placed.length !== context.pieces.length) return false;
+        const ids = state.placed.filter(id => id !== null);
+        return (state.selected === null || Number.isInteger(state.selected) && context.pieces[state.selected] && !ids.includes(state.selected)) &&
+            new Set(ids).size === ids.length && state.placed.every((id,hole) =>
+            id === null || Number.isInteger(id) && context.signatures[id] === context.signatures[hole]);
+    },
+    result:context => context.state.placed.every(id => id !== null) ? ['クリア！',pieceResult(context)] : null,
+    render:renderPieces,
+});
