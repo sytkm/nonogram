@@ -151,8 +151,7 @@ function pieceIcon(context, cells) {
 }
 
 function pieceCanvasScale(width,height,showSymbols) {
-    return showSymbols ? Math.max(1,Math.floor(Math.min(20,2048 / Math.max(width,height),
-        Math.sqrt(4_000_000 / (width * height))))) : 1;
+    return showSymbols ? Math.max(1,Math.floor(Math.min(20,Math.sqrt(4_000_000 / (width * height))))) : 1;
 }
 
 function createPieceBitmap(grid,width,height,palette) {
