@@ -92,15 +92,15 @@
 .memory-compare { display: flex; gap: 1rem; }
 .memory-compare figure { flex: 1; margin: 0; min-width: 0; }
 
-.piece-board-window { height: min(52dvh, calc(var(--game-rows) * 2.75rem + 2px), max(5rem, 88vw)); padding: 0; }
+.piece-board-window { height: min(52dvh, calc(var(--game-rows) * 2.75rem + 2px), max(5rem, 88vw)); margin-block-start: .5rem; padding: 0; }
 .piece-grid { display: block; position: relative; box-sizing: border-box; min-width: 0; border: 0; touch-action: none; }
 .piece-grid .extra-cell {
     position: absolute;
     box-sizing: border-box;
+    border: 0;
     aspect-ratio: auto;
     width: calc(100% / var(--columns));
     height: calc(100% / var(--game-rows));
     left: calc(100% * var(--column) / var(--columns));
     top: calc(100% * var(--row) / var(--game-rows));
 }
-.piece-grid.piece-overview .extra-cell { border: 0; }

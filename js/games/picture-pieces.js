@@ -82,8 +82,7 @@ function createPieceView(context) {
     const minimapCells = Array.from({length:context.height},() => Array(context.width).fill(0));
     const holeColor = context.problem.palette.length;
     const palette = [...context.problem.palette,[25,44,77]];
-    const {minimap} = setupImageGameViewport(context,{grid,viewport,minimapCells,palette,allowSubpixelFit:true,
-        compact: size => grid.classList.toggle('piece-overview',size < 4)});
+    const {minimap} = setupImageGameViewport(context,{grid,viewport,minimapCells,palette,allowSubpixelFit:true});
     context.body.append(extras);
     return {grid,cells,extras,minimap,minimapCells,holeColor};
 }
@@ -124,13 +123,6 @@ function renderPieces(context) {
         const waiting = hole >= 0 && state.placed[hole] === null;
         setGameCell(cell,context,i,waiting ? 0 : context.pixels[i],hole < 0 ? '背景' : waiting ? '未配置' : '配置済み',!waiting);
         cell.classList.toggle('piece-hole',waiting);
-        if (hole >= 0) {
-            const [top,right,bottom,left] = [i-context.width,i+1,i+context.width,i-1];
-            for (const [side,other] of [['top',top],['right',right],['bottom',bottom],['left',left]]) {
-                const edge = side === 'left' && i%context.width === 0 || side === 'right' && i%context.width === context.width-1;
-                cell.style.setProperty('border-' + side + '-color',!waiting || hole !== holes[other] || edge ? 'var(--ui-rule)' : 'transparent');
-            }
-        }
         minimapCells[Math.floor(i/context.width)][i%context.width] = waiting ? holeColor : context.pixels[i];
         cell.dataset.cell = i;
         cell.onclick = () => place(i);
@@ -228,7 +220,7 @@ function pieceResult(context) {
 }
 
 imageGames.set('picture-pieces', {
-    name:'絵合わせ', guide:'下からピースを選び、紺色の部分にはめます。',
+    name:'絵合わせ',
     howTo:[
         '下の置き場でピースを選び、盤面の紺色の部分を押します。ピースをドラッグして置くこともできます。',
         '正しい位置にはまったピースは固定されます。すべて置けばクリアです。',
