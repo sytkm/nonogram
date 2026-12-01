@@ -18,7 +18,7 @@
     <script src="js/play/daily-puzzle.js?v=magazine-puzzle-colors"></script>
     <script src="js/puzzle/quality-controls.js?v=clue-labels"></script>
     <script src="js/puzzle/mosaic-share.js?v=next-puzzles"></script>
-    <script src="js/puzzle/paint-by-number.js?v=next-puzzles"></script>
+    <script src="js/puzzle/paint-by-number.js?v=paint-background"></script>
     <script src="js/play/mosaic.js?v=start-save"></script>
     <script src="js/ui/share-controls.js?v=play-sharing"></script>
     <script src="js/ui/guide-tabs.js?v=preview-tabs"></script>
@@ -34,7 +34,7 @@
     <script src="js/board/board-controller.js?v=paint-by-number"></script>
     <script src="js/play/play-dialogs.js?v=paint-by-number"></script>
     <script src="js/play/puzzle-play.js?v=start-save"></script>
-    <script src="js/play/paint-by-number-play.js?v=start-save"></script>
+    <script src="js/play/paint-by-number-play.js?v=paint-background"></script>
     <script src="js/games/common.js?v=next-puzzles"></script>
     <script src="js/games/pixel-jewel.js?v=pixel-jewel-current-share"></script>
     <script src="js/games/picture-pieces.js?v=piece-tray-order"></script>
@@ -406,7 +406,7 @@
             <h2 id="paint-guide-title">塗り絵の遊び方</h2>
             <form method="dialog"><button type="submit" autofocus>閉じる</button></form>
         </div>
-        <p>パレットで番号を選び、同じ番号のマスを塗ります。正しい色で塗ると番号が消えます。違う色・空白・塗り済みのマスは変わりません。</p>
+        <p>パレットで番号を選び、同じ番号のマスを塗ります。正しい色で塗ると番号が消えます。背景にも番号が付きます。違う色や塗り済みのマスは変わりません。</p>
         <p>1色を塗り終えると、指やマウスを離した時点で次の未完了色へ番号順に切り替わります。完了した色は選べません。すべて塗るとクリアです。</p>
         <p>なぞり塗りは設定で切り替えられます。2本指で移動・ピンチで拡大縮小、移動ボタンで1本指やマウスでの移動ができます。「全体」「標準」とミニマップも使えます。</p>
         <p>キーボードではTabでパレットの色や盤面を選び、矢印キーでマスを移動してSpaceまたはEnterで塗ります。選択中の色と操作中のマスは別々に表示されます。</p>
@@ -571,7 +571,7 @@
             <p>「再開」を押すと、続きから遊べます。</p>
         </div>
     </section>
-    <p id="paint-keyboard-instructions" class="sr-only" hidden>矢印キーでマスを移動し、SpaceまたはEnterで選択中の番号の色を塗ります。空白や塗り済みのマスは変更できません。</p>
+    <p id="paint-keyboard-instructions" class="sr-only" hidden>矢印キーでマスを移動し、SpaceまたはEnterで選択中の番号の色を塗ります。塗り済みのマスは変更できません。</p>
     <div class="play-workspace">
         <div id="pixelcanvas" hidden>
             <div class="fixed-clues" aria-hidden="true"><canvas id="fixed-clues" hidden></canvas></div>

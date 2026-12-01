@@ -49,10 +49,16 @@ function connectedCells(start, width, height, allowed, diagonal = false, maxCell
 }
 
 function buildGameProblem(game, source, options) {
-    const problem = (game.normalizeProblem ?? normalizePaintPuzzle)(source);
+    if (!game.normalizeProblem && (!source || !isValidSharedPuzzle(source, false))) {
+        throw Error('画像のデータを読み直してください。');
+    }
+    const problem = (game.normalizeProblem ?? normalizePuzzlePalette)(source);
     const width = problem.matrix[0].length, height = problem.matrix.length;
     if (!game.normalizeProblem && (Math.max(width, height) > imageGameSideLimit || problem.palette.length - 1 > game.colors)) {
         throw Error('この遊び方は縦・横とも' + imageGameSideLimit + 'マス・塗る色' + game.colors + '色までです。「色とマス数」で調整してください。');
+    }
+    if (!game.normalizeProblem && problem.palette.length === 1) {
+        throw Error('遊べるマスがありません。画像や変換条件を選び直してください。');
     }
     const pixels = problem.matrix.flat();
     return { problem, width, height, pixels, ...game.prepare(pixels, width, height, options) };

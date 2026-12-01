@@ -6,18 +6,37 @@ function paintPuzzleProblem(puzzle) {
     if (puzzle.matrix.length > 200 || puzzle.matrix[0].length > 200) {
         return '塗り絵は最長辺200マスまでです。「色とマス数」でマス数を減らしてください。';
     }
-    const colors = new Set(puzzle.matrix.flat());
-    colors.delete(puzzle.blank);
-    if (!colors.size) return '塗るマスがありません。画像や変換条件を選び直してください。';
-    if (colors.size > 15) return '塗り絵は背景込み16色までです。「色とマス数」で色数を減らしてください。';
+    if (new Set(puzzle.matrix.flat().map(color => paintColorRGB(puzzle, color).join(','))).size > 16) {
+        return '塗り絵は背景込み16色までです。「色とマス数」で色数を減らしてください。';
+    }
     return '';
 }
 
-/** 使用する色だけをパレット順に並べ、背景0・塗り色1〜15に揃える。 */
+function paintColorRGB(puzzle, color) {
+    return color === puzzle.blank ? [255, 255, 255] : puzzle.palette[color];
+}
+
+/** 0は未着色用。盤面にある色（白い背景を含む）には1から番号を振る。 */
 function normalizePaintPuzzle(puzzle) {
     const problem = paintPuzzleProblem(puzzle);
     if (problem) throw new Error(problem);
-    return normalizePuzzlePalette(puzzle);
+    const { matrix, blank } = puzzle;
+    const colors = [...new Set(matrix.flat())].filter(color => color !== blank).sort((a, b) => a - b);
+    if (matrix.some(row => row.includes(blank))) colors.push(blank);
+
+    const palette = [[255, 255, 255]];
+    const indices = new Map();
+    const byRGB = new Map();
+    for (const color of colors) {
+        const rgb = paintColorRGB(puzzle, color);
+        const key = rgb.join(',');
+        if (!byRGB.has(key)) {
+            byRGB.set(key, palette.length);
+            palette.push(rgb.slice());
+        }
+        indices.set(color, byRGB.get(key));
+    }
+    return { matrix: matrix.map(row => row.map(color => indices.get(color))), palette, blank: 0 };
 }
 
 /** 使用する色だけを残し、空白を0に揃える。 */

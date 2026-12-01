@@ -31,20 +31,20 @@ test('完了色を飛ばして番号順に切り替え、末尾から先頭に�
     assert.equal(context.nextPaintColor(context.paintColorProgress(sample, sample.matrix), 5), null);
 });
 
-test('パレット順の番号を使い、透過背景と元の色を保持して未使用色を除く', () => {
+test('パレット順の番号を使い、背景にも白の番号を割り当てる', () => {
     const puzzle = { matrix: [[2, 0, 3]], palette: [[9, 8, 7], [0, 0, 0], [4, 5, 6]], blank: 3 };
     assert.deepEqual(plain(context.normalizePaintPuzzle(puzzle)), {
-        matrix: [[2, 1, 0]], palette: [[255, 255, 255], [9, 8, 7], [4, 5, 6]], blank: 0,
+        matrix: [[2, 1, 3]], palette: [[255, 255, 255], [9, 8, 7], [4, 5, 6], [255, 255, 255]], blank: 0,
     });
 });
 
-test('最長辺200マス・塗り色15色を許可し、超過・空白のみ・異常データは開始しない', () => {
+test('最長辺200マス・背景込み16色を許可し、超過や異常データは開始しない', () => {
     const palette = Array.from({ length: 16 }, (_, n) => [n, n, n]);
     const puzzle = { matrix: [Array.from({ length: 200 }, (_, n) => n % 16)], palette, blank: 0 };
     assert.equal(context.paintPuzzleProblem(puzzle), '');
     assert.match(context.paintPuzzleProblem({ ...puzzle, matrix: [Array(201).fill(1)] }), /200/);
-    assert.match(context.paintPuzzleProblem({ matrix: [Array.from({ length: 16 }, (_, n) => n)], palette, blank: 16 }), /16色/);
-    assert.match(context.paintPuzzleProblem({ ...puzzle, matrix: [[0]] }), /塗るマスがありません/);
+    assert.match(context.paintPuzzleProblem({ matrix: [Array.from({ length: 17 }, (_, n) => n)], palette, blank: 16 }), /16色/);
+    assert.equal(context.paintPuzzleProblem({ ...puzzle, matrix: [[0]] }), '');
     assert.match(context.paintPuzzleProblem({ ...puzzle, matrix: [[1000]] }), /読み直し/);
 });
 
@@ -54,7 +54,7 @@ test('塗り絵共有は形式とバージョンを識別し、問題だけを�
     }, '#paint='));
     assert.equal(url.search, '');
     assert.match(url.hash, /^#paint=1\./);
-    assert.deepEqual(plain(await context.readPaintShare(url.hash)), plain(sample));
+    assert.deepEqual(plain(await context.readPaintShare(url.hash)), plain(context.normalizePaintPuzzle(sample)));
     await assert.rejects(context.readPaintShare(url.hash.replace('#paint=1.', '#paint=2.')));
     await assert.rejects(context.readPaintShare(url.hash.replace('#paint=', '#puzzle=')));
     const oversized = { ...plain(sample), matrix: [Array(201).fill(1)] };
@@ -129,4 +129,17 @@ test('破損保存・不正な色・不一致の完成状態・未来の保存�
         const record = progressRecord(); mutate(record); storage.set(key, JSON.stringify(record));
         assert.equal(ctx.readPaintProgress(), null);
     }
+});
+
+test('背景を塗るまではクリアせず、白が既にある問題では白の番号を共有する', () => {
+    const puzzle = context.normalizePaintPuzzle({
+        matrix: [[0, 1, 2]], palette: [[0, 0, 0], [255, 255, 255], [120, 0, 0]], blank: 0,
+    });
+    assert.deepEqual(plain(puzzle.matrix), [[1, 1, 2]]);
+    const cells = [[0, 1, 2]];
+    assert.equal(context.paintColorProgress(puzzle, cells)[1], 1);
+    assert.equal(context.canPaintNumberCell(puzzle.matrix, cells, puzzle.blank, { row: 0, column: 0 }, 1), true);
+    cells[0][0] = 1;
+    assert.deepEqual(plain(context.paintColorProgress(puzzle, cells)), [0, 0, 0]);
+    assert.deepEqual(plain(context.normalizePaintPuzzle(puzzle)), plain(puzzle));
 });
