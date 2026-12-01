@@ -33,6 +33,27 @@ function resizeIndexedPuzzle(puzzle, longestSide) {
     };
 }
 
+// 新しく読み込んだパレットPNGでは、同じ表示色に一つの色番号を使う。
+function mergeIdenticalIndexedColors(puzzle) {
+    const { matrix, palette, blank } = puzzle;
+    const used = new Set();
+    for (const row of matrix) {
+        for (const index of row) used.add(index);
+    }
+    used.delete(blank);
+
+    const firstIndexByColor = new Map();
+    const aliases = new Map();
+    for (const [index, rgb] of palette.entries()) {
+        if (!used.has(index)) continue;
+        const color = rgb.join(',');
+        if (firstIndexByColor.has(color)) aliases.set(index, firstIndexByColor.get(color));
+        else firstIndexByColor.set(color, index);
+    }
+    if (aliases.size === 0) return puzzle;
+    return { ...puzzle, matrix: matrix.map(row => row.map(index => aliases.get(index) ?? index)) };
+}
+
 function detectImageFormat(header) {
     const matches = (offset, signature) =>
         signature.every((byte, index) => header[offset + index] === byte);
