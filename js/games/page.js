@@ -189,7 +189,7 @@ async function setupImageGamePage() {
             byId('game-title').focus();
         } catch (error) { message(error.message || errorMessage); showList(); }
     }
-    start();
+    await start().finally(finishGameLoading);
 }
 function restoreGameClock(saved) {
     const elapsed = Number.isFinite(saved?.elapsed) && saved.elapsed >= 0 ? saved.elapsed : 0;

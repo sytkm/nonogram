@@ -51,6 +51,8 @@ window.onload = async function () {
             }
         } catch {
             showInvalidSharedPuzzle();
+        } finally {
+            finishGameLoading();
         }
         return;
     }
@@ -67,6 +69,8 @@ window.onload = async function () {
         }
     } catch {
         showInvalidSharedPuzzle();
+    } finally {
+        finishGameLoading();
     }
 };
 

@@ -7,6 +7,7 @@ const test = require('node:test');
 test('新旧の通常共有リンクは最初に盤面全体を表示する', async () => {
     const starts = [];
     const guideCalls = [];
+    let finishedLoads = 0;
     const app = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf8');
     const init = [
         'setupPaintProgress', 'setupShareActions', 'setupImagePicker', 'setupProgressRestore', 'setupDailyPuzzle',
@@ -17,6 +18,7 @@ test('新旧の通常共有リンクは最初に盤面全体を表示する', as
         ...Object.fromEntries(init.map(name => [name, () => {}])),
         window: { location: {}, addEventListener() {} },
         document: { addEventListener() {}, getElementById: () => ({}) },
+        finishGameLoading: () => { finishedLoads++; },
         normalSharePrefix: '#puzzle=',
         paintSharePrefix: '#paint=',
         mosaicSharePrefix: '#mosaic=',
@@ -37,4 +39,5 @@ test('新旧の通常共有リンクは最初に盤面全体を表示する', as
         guide(onClose);
         assert.deepEqual(guideCalls.at(-1), { split: false, onClose });
     }
+    assert.equal(finishedLoads, 2);
 });

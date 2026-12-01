@@ -5,9 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>画像で遊ぶパズル</title>
     <link rel="stylesheet" href="styles/start.css">
-    <link rel="stylesheet" href="styles/play.css?v=notice-space">
+    <link rel="stylesheet" href="styles/play.css?v=game-loading">
     <link rel="stylesheet" href="styles/dialogs.css">
     <link rel="stylesheet" href="styles/image-games.css?v=piece-touch-offset">
+    <script>
+        if (location.search || location.hash) document.documentElement.classList.add('is-opening-game');
+    </script>
+    <script defer src="js/ui/game-loading.js"></script>
     <script defer src="js/puzzle/mosaic-share.js?v=next-puzzles"></script>
     <script defer src="js/puzzle/paint-by-number.js?v=next-puzzles"></script>
     <script defer src="js/board/board-palette.js"></script>
@@ -22,11 +26,12 @@
     <script defer src="js/games/picture-pieces.js?v=piece-touch-offset"></script>
     <script defer src="js/games/color-stream.js?v=game-color-symbols"></script>
     <script defer src="js/games/picture-memory.js?v=game-color-symbols"></script>
-    <script defer src="js/ui/replace-saved-game.js"></script>
+    <script defer src="js/ui/replace-saved-game.js?v=game-loading"></script>
     <script defer src="js/ui/dialog-dismiss.js?v=start-save"></script>
-    <script defer src="js/games/page.js?v=game-color-symbols"></script>
+    <script defer src="js/games/page.js?v=game-loading"></script>
 </head>
 <body class="image-games">
+    <p class="game-loading" role="status">ゲームを読み込み中…</p>
     <main class="extra-page">
         <nav id="game-nav" class="toolbar-group"><a class="action-link" href="./">ホーム</a><a class="action-link" href="image-games.html">パズル一覧</a></nav>
         <h1 id="game-title" tabindex="-1">画像で遊ぶパズル</h1>
