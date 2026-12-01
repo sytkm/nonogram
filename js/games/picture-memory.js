@@ -87,13 +87,11 @@ function renderMemory(context) {
         if (viewing || !state.views || state.ended) return;
         state.painted[i] = state.selected;
         setGameCell(cell,context,i,state.selected);
-        cell.textContent = state.selected || '';
         context.update({render:false});
     };
     const visible = viewing ? context.pixels : state.painted;
     cells.forEach((cell,i) => {
         setGameCell(cell,context,i,visible[i]);
-        cell.textContent = visible[i] || '';
         cell.onclick = () => paint(cell,i);
         if (viewing || !state.views || state.ended) cell.setAttribute('aria-disabled','true');
     });
@@ -108,7 +106,9 @@ function renderMemory(context) {
     palette.setAttribute('role','group');
     palette.setAttribute('aria-label','パレット');
     const colors = context.problem.palette.map((_,color) => {
-        const button = gameButton(color ? '色 '+color : '消しゴム',() => choose(color));
+        const label = color ? '色 ' + color : '消しゴム';
+        const button = gameButton(color && !boardSetting('showSymbols') ? '' : label, () => choose(color));
+        button.setAttribute('aria-label', label);
         button.dataset.color = color;
         button.dataset.focus = 'memory-color-'+color;
         gameColor(button,context.problem,color);

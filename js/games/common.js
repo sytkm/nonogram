@@ -111,6 +111,7 @@ function gameColor(element, puzzle, color) {
 function setGameCell(cell, context, index, color, note = '', showColor = true) {
     const position = (Math.floor(index / context.width)+1) + '行' + (index%context.width+1) + '列';
     gameColor(cell, context.problem, color);
+    cell.textContent = showColor && color && boardSetting('showSymbols') ? color : '';
     cell.setAttribute('aria-label', [position, showColor ? (color ? '色' + color : '空白') : '', note].filter(Boolean).join('、'));
 }
 
