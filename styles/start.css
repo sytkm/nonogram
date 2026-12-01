@@ -90,6 +90,11 @@ h1 {
     outline-offset: 3px;
 }
 
+/* ホームのダブルタップ拡大を抑え、スクロールとピンチは使えるようにする。 */
+body:has(#start-panel:not([hidden]) #image-preview[hidden]):not(:has(dialog[open])) {
+    touch-action: manipulation;
+}
+
 header:has(#start-panel:not([hidden]) #image-preview[hidden]) {
     flex: 1 1 auto;
     background: var(--puzzle-paper);
