@@ -155,3 +155,49 @@ function sampleImage(rows) {
         blank: 0,
     };
 }
+
+function setupImageGameViewport(context,{grid,viewport,minimapCells,palette,compact,allowSubpixelFit = false}) {
+    const stage = document.createElement('div');
+    stage.className = 'image-game-board-stage';
+    viewport.style.setProperty('--game-rows',context.height);
+    const controls = byId('image-game-zoom').content.cloneNode(true);
+    const panel = controls.querySelector('#board-minimap');
+    stage.append(viewport,panel);
+    context.body.append(stage,controls);
+    let minimap;
+    const boardView = createBoardViewport({
+        viewport,canvas:grid,columns:context.width,rows:context.height,leftClueCount:0,topClueCount:0,
+        shouldStickClues:() => false,beforeResize:() => {},
+        allowSubpixelFit,
+        redraw:() => compact(boardView.cellSize),
+        afterResize:() => minimap?.updateViewport(),
+    });
+    minimap = createBoardMinimap({cells:minimapCells,palette,blank:0,viewport,leftClueCount:0,topClueCount:0,boardView});
+    viewport.addEventListener('scroll',minimap.updateViewport);
+    function refreshViewport() {
+        if (!viewport.clientWidth || !viewport.clientHeight) return;
+        if (allowSubpixelFit) boardView.refitIfFitted();
+        boardView.updateZoomButtons();
+        minimap.updateViewport();
+    }
+    new ResizeObserver(refreshViewport).observe(viewport);
+    boardView.initialize(32);
+    boardView.fitBoard();
+
+    const pan = createTouchPan(viewport,() => {},boardView.pinch);
+    function down(event) {
+        if (event.pointerType !== 'touch') { pan.reset(); return; }
+        event.target.setPointerCapture(event.pointerId);
+        pan.down(event,true);
+    }
+    grid.addEventListener('pointerdown',down);
+    grid.addEventListener('pointermove',pan.move);
+    for (const event of ['pointerup','pointercancel','lostpointercapture']) grid.addEventListener(event,pan.end);
+    grid.addEventListener('click',event => {
+        if (event.detail && pan.suppressesClick()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    },true);
+    return context.boardViewport = {minimap,refreshViewport,fit:boardView.fitBoard};
+}

@@ -227,52 +227,6 @@ function validJewels(data,state) {
         original.length === live.length && original.every((color,i) => color === live[i]);
 }
 
-function setupJewelViewport(context,{grid,cells,viewport,tray,buttons}) {
-    const stage = document.createElement('div');
-    stage.className = 'jewel-stage';
-    viewport.style.setProperty('--jewel-rows',context.height);
-    const controls = byId('pixel-jewel-zoom').content.cloneNode(true);
-    const panel = controls.querySelector('#board-minimap');
-    stage.append(viewport,panel);
-    context.body.append(stage,controls,tray);
-    const minimapCells = Array.from({length:context.height},(_,y) =>
-        context.state.board.slice(y*context.width,(y+1)*context.width).map(color => color || -1));
-    const palette = [...context.problem.palette,[255,255,255]];
-    let minimap;
-    const boardView = createBoardViewport({
-        viewport,canvas:grid,columns:context.width,rows:context.height,leftClueCount:0,topClueCount:0,
-        shouldStickClues:() => false,beforeResize:() => {},
-        redraw:() => grid.classList.toggle('jewel-overview',boardView.cellSize < 10),
-        afterResize:() => minimap?.updateViewport(),
-    });
-    minimap = createBoardMinimap({cells:minimapCells,palette,blank:0,viewport,leftClueCount:0,topClueCount:0,boardView});
-    viewport.addEventListener('scroll',minimap.updateViewport);
-    function refreshViewport() {
-        boardView.updateZoomButtons();
-        minimap.updateViewport();
-    }
-    new ResizeObserver(refreshViewport).observe(viewport);
-    boardView.initialize(32);
-    boardView.fitBoard();
-
-    const pan = createTouchPan(viewport,() => {},boardView.pinch);
-    function down(event) {
-        if (event.pointerType !== 'touch') { pan.reset(); return; }
-        event.target.setPointerCapture(event.pointerId);
-        pan.down(event,true);
-    }
-    grid.addEventListener('pointerdown',down);
-    grid.addEventListener('pointermove',pan.move);
-    for (const event of ['pointerup','pointercancel','lostpointercapture']) grid.addEventListener(event,pan.end);
-    grid.addEventListener('click',event => {
-        if (event.detail && pan.suppressesClick()) {
-            event.preventDefault();
-            event.stopPropagation();
-        }
-    },true);
-    return {cells,buttons,values:new Map(),minimap,minimapCells,refreshViewport};
-}
-
 function renderJewels(context) {
     const {state,body} = context;
     const target = jewelTarget(context);
@@ -297,7 +251,13 @@ function renderJewels(context) {
             return button;
         });
         setupGameArrows(tray,buttons,jewelTrayColumns);
-        return context.jewelView = setupJewelViewport(context,{grid,cells,viewport,tray,buttons});
+        const minimapCells = Array.from({length:context.height},(_,y) =>
+            context.state.board.slice(y*context.width,(y+1)*context.width).map(color => color || -1));
+        const palette = [...context.problem.palette,[255,255,255]];
+        const {minimap} = setupImageGameViewport(context,{grid, viewport, minimapCells, palette,
+            compact: size => grid.classList.toggle('jewel-overview',size < 10)});
+        context.body.append(tray);
+        return context.jewelView = {cells,buttons,values:new Map(),minimap,minimapCells};
     }
     function act(area,index) {
         const state = context.state;

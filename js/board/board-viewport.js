@@ -4,7 +4,7 @@
  */
 function createBoardViewport({
     viewport, canvas, columns, rows, leftClueCount, topClueCount,
-    shouldStickClues, beforeResize, redraw, afterResize,
+    shouldStickClues, beforeResize, redraw, afterResize, allowSubpixelFit = false,
 }) {
     const widthInCells = columns + leftClueCount;
     const heightInCells = rows + topClueCount;
@@ -14,11 +14,16 @@ function createBoardViewport({
     const zoomOut = document.getElementById('zoom-out');
     const zoomFit = document.getElementById('zoom-fit');
     const zoomStandard = document.getElementById('zoom-standard');
-    const fit = () => Math.max(1, Math.min(maxCellSize, Math.floor(Math.min(
-        viewport.clientWidth / widthInCells, viewport.clientHeight / heightInCells
-    ))));
+    const fit = () => {
+        const size = Math.min(viewport.clientWidth / widthInCells, viewport.clientHeight / heightInCells);
+        if (allowSubpixelFit && size > 0 && size < 1) return size;
+        return Math.max(1, Math.min(maxCellSize, Math.floor(size)));
+    };
+    const minSize = () => allowSubpixelFit ? Math.min(1, fit()) : 1;
+    const roundSize = (size, round = Math.round) => allowSubpixelFit && size < 1 ? size : round(size);
     let cellSize;
     let wheelSize;
+    let fitted = false;
 
     function clueGutters(scrollLeft = viewport.scrollLeft, scrollTop = viewport.scrollTop) {
         return shouldStickClues()
@@ -74,6 +79,7 @@ function createBoardViewport({
     }
 
     function resizeBoard(nextSize, center, anchor) {
+        fitted = false;
         beforeResize();
         const previousSize = cellSize;
         const oldX = viewport.scrollLeft + (anchor?.from.x ?? Math.min(viewport.clientWidth, canvas.clientWidth) / 2);
@@ -97,7 +103,7 @@ function createBoardViewport({
 
     function updateZoomButtons() {
         zoomIn.disabled = cellSize >= maxCellSize;
-        zoomOut.disabled = cellSize <= 1;
+        zoomOut.disabled = cellSize <= minSize();
         zoomFit.disabled = cellSize === fit();
         zoomStandard.disabled = cellSize === standardCellSize;
     }
@@ -107,13 +113,14 @@ function createBoardViewport({
         // Scrollbars can disappear after shrinking the board and free more space.
         const adjustedSize = fit();
         if (adjustedSize !== cellSize) resizeBoard(adjustedSize, false);
+        fitted = true;
     }
 
     function initialize(initialCellSize) {
         const onSmallScreen = window.matchMedia('(max-width: 600px), (pointer: coarse)').matches;
         resizeBoard(onSmallScreen ? Math.max(28, Math.min(standardCellSize, fit())) : Math.min(initialCellSize, maxCellSize), false);
-        zoomIn.onclick = () => resizeBoard(Math.min(maxCellSize, Math.ceil(cellSize * 1.25)), true);
-        zoomOut.onclick = () => resizeBoard(Math.max(1, Math.floor(cellSize / 1.25)), true);
+        zoomIn.onclick = () => resizeBoard(Math.min(maxCellSize, roundSize(cellSize * 1.25, Math.ceil)), true);
+        zoomOut.onclick = () => resizeBoard(Math.max(minSize(), roundSize(cellSize / 1.25, Math.floor)), true);
         zoomFit.onclick = fitBoard;
         zoomStandard.onclick = () => resizeBoard(standardCellSize, true);
         canvas.onwheel = event => {
@@ -124,8 +131,8 @@ function createBoardViewport({
             const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
             const delta = Math.max(-100, Math.min(100, event.deltaY * unit));
             // トラックパッドの細かな移動も蓄積し、整数丸めで失われないようにする。
-            const target = Math.max(1, Math.min(maxCellSize, wheelSize * Math.exp(-delta * 0.002)));
-            const nextSize = Math.round(target);
+            const target = Math.max(minSize(), Math.min(maxCellSize, wheelSize * Math.exp(-delta * 0.002)));
+            const nextSize = roundSize(target);
             if (nextSize !== cellSize) {
                 const rect = viewport.getBoundingClientRect();
                 const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -139,7 +146,7 @@ function createBoardViewport({
         size: () => cellSize,
         schedule: callback => requestAnimationFrame(callback),
         apply(size, previous, next) {
-            const nextSize = Math.max(1, Math.min(maxCellSize, Math.round(size)));
+            const nextSize = Math.max(minSize(), Math.min(maxCellSize, roundSize(size)));
             if (nextSize === cellSize) {
                 viewport.scrollLeft += previous.x - next.x;
                 viewport.scrollTop += previous.y - next.y;
@@ -153,6 +160,7 @@ function createBoardViewport({
 
     return {
         get cellSize() { return cellSize; },
+        refitIfFitted() { if (fitted && cellSize !== fit()) fitBoard(); },
         initialize, fitBoard, updateZoomButtons, clueGutters, pointFor, scrollCellIntoView, centerOnCell, scrollLineIntoView, pinch,
     };
 }

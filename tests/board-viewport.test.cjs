@@ -172,3 +172,39 @@ test('横方向・Shift・Ctrl・Metaの操作は横取りせず、盤面外に�
     assert.equal(wheel(0), false);
     assert.equal(viewport.onwheel, undefined);
 });
+
+test('絵合わせは細長い盤面を1マス1ピクセル未満で全体表示でき、手動倍率を保つ', () => {
+    const buttons = Object.fromEntries(['zoom-in', 'zoom-out', 'zoom-fit', 'zoom-standard'].map(id => [id, {}]));
+    const context = vm.createContext({
+        document: { getElementById: id => buttons[id] },
+        window: { matchMedia: () => ({ matches: false }) },
+    });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../js/board/board-viewport.js'), 'utf8'), context);
+    const viewport = { clientWidth: 300, clientHeight: 100, scrollLeft: 0, scrollTop: 0,
+        getBoundingClientRect: () => ({ left: 0, top: 0 }) };
+    const canvas = { style: {},
+        get clientWidth() { return parseFloat(this.style.width) || 0; },
+        get clientHeight() { return parseFloat(this.style.height) || 0; } };
+    const view = context.createBoardViewport({
+        viewport, canvas, columns: 1000, rows: 1, leftClueCount: 0, topClueCount: 0,
+        allowSubpixelFit: true, beforeResize() {}, redraw() {}, afterResize() {},
+    });
+    view.initialize(32);
+    view.fitBoard();
+    assert.equal(canvas.style.width, '300px');
+    assert.equal(buttons['zoom-out'].disabled, true);
+
+    viewport.clientWidth = 500;
+    view.refitIfFitted();
+    assert.equal(canvas.style.width, '500px');
+    view.pinch.apply(0.75, { x: 120, y: 0 }, { x: 120, y: 0 });
+    assert.equal(canvas.style.width, '750px');
+    assert.equal(viewport.scrollLeft, 60);
+
+    viewport.clientWidth = 330;
+    view.refitIfFitted();
+    assert.equal(canvas.style.width, '750px');
+    buttons['zoom-fit'].onclick();
+    assert.equal(canvas.style.width, '330px');
+    assert.equal(viewport.scrollLeft, 0);
+});

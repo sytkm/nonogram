@@ -143,6 +143,7 @@ async function setupImageGamePage() {
                 resultButton.hidden = true;
                 message('');
                 context.update();
+                game.afterReset?.(context);
                 return true;
             };
             byId('game-reset').onclick = context.reset;
@@ -198,7 +199,7 @@ function setupGamePlayHeader(context,clock,game) {
         if (value) {
             if (clock.snapshot().started && !clock.snapshot().finished) context.update({render:false});
         } else {
-            context.jewelView?.refreshViewport();
+            context.boardViewport?.refreshViewport();
         }
     }
     header.hidden = false;
