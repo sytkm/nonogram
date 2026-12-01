@@ -53,7 +53,7 @@ function addImageGameEntries() {
             launch.dataset.sourceImage = 'true';
             launch.setAttribute('aria-describedby','picture-pieces-source-help image-game-launch-status');
         }
-        launch.setAttribute('aria-describedby','image-game-launch-status');
+        else launch.setAttribute('aria-describedby','image-game-launch-status');
         byId('preview-image-games').append(launch);
         const share = gameButton(game.name+'の共有リンクをコピー',async () => {
             if (game.useSourceImage ? !previewGameSource : !previewGameImage) return;
