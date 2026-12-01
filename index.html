@@ -43,7 +43,7 @@
     <script src="js/games/entries.js?v=pieces-preview-size" defer></script>
     <script src="js/app.js?v=start-save"></script>
     <link rel="stylesheet" href="styles/start.css?v=home-tap">
-    <link rel="stylesheet" href="styles/play.css?v=paint-by-number">
+    <link rel="stylesheet" href="styles/play.css?v=notice-space-paint-by-number">
     <link rel="stylesheet" href="styles/dialogs.css?v=image-crop">
     <link rel="stylesheet" href="styles/mosaic.css?v=puzzle-magazine">
     <script src="js/ui/dialog-dismiss.js?v=start-save" defer></script>
@@ -256,13 +256,19 @@
             <div id="play-actions">
                 <p id="daily-play-label" class="play-instructions" hidden></p>
                 <p class="play-instructions play-only" id="paint-instructions" hidden>パレットで色を選び、マスを押して塗ります。大きな盤面は上下左右にスクロールできます。</p>
+
+            </div>
+        </div>
+    </header>
+    <div class="play-notices">
+        <div id="board-notices">
                 <p id="hint-message" class="play-only" role="status"></p>
                 <p id="conflict-message" role="status"></p>
                 <p id="board-result" role="status"></p>
                 <button type="button" id="board-clear-result" class="action-link" aria-haspopup="dialog" aria-controls="clear-result-dialog" hidden>クリア結果</button>
-            </div>
         </div>
-    </header>
+        <p id="progress-warning" role="status"></p>
+    </div>
     <main id="mosaic-panel" aria-label="分割ノノグラム" tabindex="-1" hidden>
         <div id="mosaic-instructions">
             <p>区画を選んで遊びます。すべて完成すると、1枚の絵になります。</p>
@@ -564,7 +570,6 @@
             </div>
         </form>
     </dialog>
-    <p id="progress-warning" role="status"></p>
     <section id="pause-message" role="status" hidden>
         <div class="pause-copy">
             <h2>一時停止中</h2>

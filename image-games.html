@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>画像で遊ぶパズル</title>
     <link rel="stylesheet" href="styles/start.css">
-    <link rel="stylesheet" href="styles/play.css">
+    <link rel="stylesheet" href="styles/play.css?v=notice-space">
     <link rel="stylesheet" href="styles/dialogs.css">
     <link rel="stylesheet" href="styles/image-games.css?v=game-color-symbols">
     <script defer src="js/puzzle/mosaic-share.js?v=next-puzzles"></script>
@@ -44,8 +44,10 @@
                 <span class="game-menu-icon" aria-hidden="true"></span>メニュー
             </button>
         </div>
-        <p id="game-message" role="status"></p>
-        <p id="game-storage-note" role="status"></p>
+        <div class="play-notices">
+            <p id="game-message" role="status"></p>
+            <p id="game-storage-note" role="status"></p>
+        </div>
         <div id="game-list"></div>
         <section id="game-play" hidden>
             <p id="game-guide"></p>
