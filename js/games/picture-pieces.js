@@ -226,8 +226,44 @@ function renderPieces(context) {
             if (event.button !== 0 || !event.isPrimary) return;
             const startX = event.clientX, startY = event.clientY;
             const pointerId = event.pointerId;
+            const touch = event.pointerType === 'touch';
             let ghost;
+            let touchAnchor;
+            if (touch) {
+                const left = Math.min(...indices.map(index => index % context.width));
+                const top = Math.floor(indices[0] / context.width);
+                const right = Math.max(...indices.map(index => index % context.width));
+                const bottom = Math.floor(indices.at(-1) / context.width);
+                const distance = index => Math.hypot(index % context.width - (left + right) / 2,
+                    Math.floor(index / context.width) - (top + bottom) / 2);
+                // 判定点は、中央に最も近い実際の塗りマスに置く。
+                const center = indices.reduce((best, index) => distance(index) < distance(best) ? index : best);
+                touchAnchor = {x:center % context.width - left + .5,y:Math.floor(center / context.width) - top + .5};
+            }
             button.setPointerCapture(pointerId);
+
+            function moveTouchGhost(pointer) {
+                const bounds = grid.getBoundingClientRect();
+                const cellWidth = bounds.width / context.width;
+                const cellHeight = bounds.height / context.height;
+                const scale = Number(ghost.dataset.cellScale);
+                const width = ghost.width / scale * cellWidth;
+                const height = ghost.height / scale * cellHeight;
+                const viewport = document.documentElement;
+                const placeAxis = (position, size, limit) => {
+                    const before = position - size - 16;
+                    if (before >= 0) return before;
+                    if (position + 16 + size <= limit) return position + 16;
+                    return size <= limit ? 0 : position - size / 2;
+                };
+                const left = placeAxis(pointer.clientX, width, viewport.clientWidth);
+                const top = placeAxis(pointer.clientY, height, viewport.clientHeight);
+                ghost.style.width = width + 'px';
+                ghost.style.height = height + 'px';
+                ghost.style.left = left + 'px';
+                ghost.style.top = top + 'px';
+                return {x:left + touchAnchor.x * cellWidth,y:top + touchAnchor.y * cellHeight};
+            }
             function endDrag() {
                 ghost?.remove();
                 document.removeEventListener('pointermove',moveDrag,true);
@@ -243,10 +279,11 @@ function renderPieces(context) {
                 if (move.pointerId !== pointerId || Math.hypot(move.clientX-startX,move.clientY-startY) < 8 && !ghost) return;
                 if (!ghost) {
                     ghost = pieceIcon(context,indices);
-                    ghost.className = 'piece-ghost';
+                    ghost.className = touch ? 'piece-ghost piece-ghost-touch' : 'piece-ghost';
                     document.body.append(ghost);
                     select(id);
                 }
+                if (touch) { moveTouchGhost(move); return; }
                 const overBoard = grid.contains(document.elementFromPoint(move.clientX,move.clientY));
                 const bounds = grid.getBoundingClientRect();
                 const scale = Number(ghost.dataset.cellScale);
@@ -257,25 +294,25 @@ function renderPieces(context) {
             }
             function dropDrag(end) {
                 if (end.pointerId !== pointerId) return;
-                const dragged = Boolean(ghost);
+                if (!ghost) { endDrag(); return; }
+                const {x,y} = touch ? moveTouchGhost(end) : {x:end.clientX,y:end.clientY};
                 endDrag();
-                if (!dragged) return;
                 suppressClick = true;
                 setTimeout(() => { suppressClick = false; },0);
-                const cell = document.elementFromPoint(end.clientX,end.clientY)?.closest('.extra-cell');
+                const cell = document.elementFromPoint(x,y)?.closest('.extra-cell');
                 const hit = cell && grid.contains(cell) ? Number(cell.dataset.cell) : -1;
                 const correct = index => holes[index] >= 0 && state.placed[holes[index]] === null &&
                     signatures[holes[index]] === signatures[id];
                 if (correct(hit)) return place(hit);
                 const bounds = grid.getBoundingClientRect();
-                if (end.clientX < bounds.left-8 || end.clientX > bounds.right+8 ||
-                    end.clientY < bounds.top-8 || end.clientY > bounds.bottom+8) return;
+                if (x < bounds.left-8 || x > bounds.right+8 ||
+                    y < bounds.top-8 || y > bounds.bottom+8) return;
                 const nearby = new Map();
                 cells.forEach((target,index) => {
                     if (!correct(index)) return;
                     const rect = target.getBoundingClientRect();
-                    if (end.clientX >= rect.left-8 && end.clientX <= rect.right+8 &&
-                        end.clientY >= rect.top-8 && end.clientY <= rect.bottom+8) nearby.set(holes[index],index);
+                    if (x >= rect.left-8 && x <= rect.right+8 &&
+                        y >= rect.top-8 && y <= rect.bottom+8) nearby.set(holes[index],index);
                 });
                 if (nearby.size === 1) place(nearby.values().next().value);
                 else context.message('ピースが合いません。別の位置を選んでください。');
