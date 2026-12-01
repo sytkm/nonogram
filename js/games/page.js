@@ -278,18 +278,19 @@ function setupGamePlayHeader(context,clock,game) {
         if (context.reset()) setPaused(false);
     });
     actions.append(share);
-    if (game.symbolSettings) actions.append(settings);
+    actions.append(settings);
     actions.append(howTo,reset,home);
     opener.onclick = () => menu.showModal();
     menu.addEventListener('close',() => {
         if (!document.querySelector('dialog[open]')) opener.focus({preventScroll:true});
     });
     pause.onclick = () => setPaused(!context.paused);
-    if (game.symbolSettings) setting.onchange = () => { saveBoardSetting('showSymbols',setting.checked); context.update({persist:false}); };
+    setting.onchange = () => { saveBoardSetting('showSymbols',setting.checked); context.update({persist:false}); };
     window.addEventListener('storage',event => {
-        if (!game.symbolSettings || event.key !== boardSettingsKey) return;
+        if (event.key && event.key !== boardSettingsKey) return;
         delete boardSettings.showSymbols;
         loadBoardSettings();
+        setting.checked = boardSetting('showSymbols');
         context.update({persist:false});
     });
     document.addEventListener('visibilitychange',() => {

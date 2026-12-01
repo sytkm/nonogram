@@ -73,6 +73,7 @@
 .stream-controls button { background: var(--cell,var(--ui-paper)); color: var(--cell-ink,var(--ui-ink)); min-width: 3rem; }
 .stream-controls button[aria-disabled=true] { cursor: default; }
 .stream-controls small { display: block; }
+.stream-next { background: var(--cell, transparent); color: var(--cell-ink, inherit); padding-inline: .15rem; }
 .stream-controls { display: grid; }
 .stream-controls-queue { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .stream-controls-waiting { grid-template-columns: repeat(5,minmax(0,1fr)); }
@@ -88,7 +89,7 @@
 .stream-detail .stream-stage { width: max(100%, calc(var(--columns) * .9rem + 2.6rem)); }
 .stream-many-cells .extra-cell { font-size: 0; border: 0; }
 .stream-detail .stream-many-cells .extra-cell { font-size: .65rem; border: 1px solid var(--ui-rule); }
-.memory-palette button { background: var(--cell); color: var(--cell-ink); }
+.memory-palette button { background: var(--cell); color: var(--cell-ink); min-width: 2.75rem; }
 .memory-compare { display: flex; gap: 1rem; }
 .memory-compare figure { flex: 1; margin: 0; min-width: 0; }
 

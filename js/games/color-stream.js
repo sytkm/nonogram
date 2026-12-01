@@ -108,13 +108,13 @@ function validStreamState(data,state) {
 
 function renderStream(context) {
     const {state,body} = context;
+    const showSymbols = boardSetting('showSymbols');
     const {grid,cells} = gameBoard(context,'色ブロックの盤面');
     grid.classList.add('stream-grid');
     if (Math.max(context.width,context.height) > 32) grid.classList.add('stream-many-cells');
     cells.forEach((cell,i) => {
         cell.tabIndex = -1;
         setGameCell(cell,context,i,state.board[i]);
-        if (state.board[i]) cell.textContent = state.board[i];
     });
     grid.onkeydown = null;
     const stage = document.createElement('div');
@@ -161,7 +161,6 @@ function renderStream(context) {
             }
             if (hit >= 0) {
                 setGameCell(cells[hit],context,hit,0);
-                cells[hit].textContent = '';
             }
         }
         const {board,head,waiting,history} = state;
@@ -184,15 +183,23 @@ function renderStream(context) {
         group.setAttribute('role','group');
         group.setAttribute('aria-label',label);
         const buttons = shots.map((shot,i) => {
-            const button = gameButton(shot ? '色 '+shot.color+' · '+shot.ammo+'発' : '空', () => launch(area,i));
+            const label = shot ? '色 ' + shot.color + ' · ' + shot.ammo + '発' : '空';
+            const visible = shot && !showSymbols ? shot.ammo + '発' : label;
+            const button = gameButton(visible, () => launch(area,i));
             button.dataset.focus = area+'-'+i;
             button.setAttribute('aria-disabled', String(!shot || !state.board.some(Boolean)));
-            button.setAttribute('aria-label',(i+1)+'番 '+button.textContent);
+            button.setAttribute('aria-label',(i+1)+'番 '+label);
             if (shot) gameColor(button,context.problem,shot.color);
             if (area === 'queue' && shot) {
                 const preview = context.queues[i][state.head[i]+1];
                 const next = document.createElement('small');
-                next.textContent = preview ? '次 色 '+preview.color+' · '+preview.ammo+'発' : '次 なし';
+                next.className = 'stream-next';
+                if (preview) {
+                    const nextLabel = '次 色 ' + preview.color + ' · ' + preview.ammo + '発';
+                    next.textContent = showSymbols ? nextLabel : '次 ' + preview.ammo + '発';
+                    button.setAttribute('aria-label', (i+1) + '番 ' + label + '、' + nextLabel);
+                    gameColor(next, context.problem, preview.color);
+                } else next.textContent = '次 なし';
                 button.append(next);
             }
             group.append(button);

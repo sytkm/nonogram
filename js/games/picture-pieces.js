@@ -120,12 +120,30 @@ function pieceIcon(context, cells) {
     const x = Math.min(...cells.map(i => i % context.width));
     const y = Math.floor(cells[0] / context.width);
     const canvas = document.createElement('canvas');
-    canvas.width = Math.max(...cells.map(i => i % context.width))-x+1;
-    canvas.height = Math.floor(cells.at(-1)/context.width)-y+1;
+    const width = Math.max(...cells.map(i => i % context.width)) - x + 1;
+    const height = Math.floor(cells.at(-1) / context.width) - y + 1;
+    const showSymbols = boardSetting('showSymbols');
+    const scale = showSymbols ? Math.max(1, Math.floor(Math.min(20, 4096 / Math.max(width, height),
+        Math.sqrt(4_000_000 / (width * height))))) : 1;
+    canvas.dataset.cellScale = scale;
+    canvas.width = width * scale;
+    canvas.height = height * scale;
     const draw = canvas.getContext('2d');
+    draw.scale(scale, scale);
+    draw.textAlign = 'center';
+    draw.textBaseline = 'middle';
+    draw.font = '0.65px system-ui';
     for (const i of cells) {
-        draw.fillStyle = 'rgb(' + context.problem.palette[context.pixels[i]].join(',') + ')';
-        draw.fillRect(i%context.width-x,Math.floor(i/context.width)-y,1,1);
+        const color = context.pixels[i];
+        const rgb = context.problem.palette[color];
+        const left = i % context.width - x;
+        const top = Math.floor(i / context.width) - y;
+        draw.fillStyle = 'rgb(' + rgb.join(',') + ')';
+        draw.fillRect(left, top, 1, 1);
+        if (showSymbols && scale >= 8) {
+            draw.fillStyle = chooseTextColor(...rgb);
+            draw.fillText(String(color), left + 0.5, top + 0.5, 0.94);
+        }
     }
     return canvas;
 }
@@ -231,8 +249,9 @@ function renderPieces(context) {
                 }
                 const overBoard = grid.contains(document.elementFromPoint(move.clientX,move.clientY));
                 const bounds = grid.getBoundingClientRect();
-                ghost.style.width = overBoard ? ghost.width * bounds.width / context.width + 'px' : '';
-                ghost.style.height = overBoard ? ghost.height * bounds.height / context.height + 'px' : '';
+                const scale = Number(ghost.dataset.cellScale);
+                ghost.style.width = overBoard ? ghost.width / scale * bounds.width / context.width + 'px' : '';
+                ghost.style.height = overBoard ? ghost.height / scale * bounds.height / context.height + 'px' : '';
                 ghost.style.left = move.clientX + 'px';
                 ghost.style.top = move.clientY + 'px';
             }
