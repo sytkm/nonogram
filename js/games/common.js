@@ -169,7 +169,7 @@ function setupImageGameViewport(context,{grid,viewport,minimapCells,palette,comp
         viewport,canvas:grid,columns:context.width,rows:context.height,leftClueCount:0,topClueCount:0,
         shouldStickClues:() => false,beforeResize:() => {},
         allowSubpixelFit,
-        redraw:() => compact(boardView.cellSize),
+        redraw:() => compact?.(boardView.cellSize),
         afterResize:() => minimap?.updateViewport(),
     });
     minimap = createBoardMinimap({cells:minimapCells,palette,blank:0,viewport,leftClueCount:0,topClueCount:0,boardView});
