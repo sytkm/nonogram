@@ -67,7 +67,8 @@ async function setupImageGamePage() {
             const data = buildGameProblem(game, record.problem, record.options);
             let state = fromSave ? record.state : game.initial(data);
             if (fromSave && !game.valid(data,state)) throw Error(errorMessage);
-            const playClock = game.playHeader ? restoreGameClock(fromSave ? record.clock : null) : null;
+            const playClock = restoreGameClock(fromSave ? record.clock : null);
+            let paused = false;
             loadBoardSettings();
             byId('game-play').hidden = false;
             const resultDialog = byId('game-result');
@@ -81,6 +82,10 @@ async function setupImageGamePage() {
             const context = {
                 ...data, body, message,
                 get state() { return state; },
+                get paused() { return paused; },
+                get active() { return !paused && !document.hidden; },
+                elapsed: playClock.elapsed,
+                setPaused(value) { paused = value; },
                 update({render = true, persist = true} = {}) {
                     if (persist && saving) {
                         try {
@@ -93,7 +98,7 @@ async function setupImageGamePage() {
                             if (saving) {
                                 lastRevision = String(Date.now()) + '-' + Math.random();
                                 save({version:1,recordId:ownRecord,revision:lastRevision,problem:data.problem,
-                                    options:game.options?.(data,state),state,clock:playClock?.snapshot()});
+                                    options:game.options?.(data,state),state,clock:playClock.snapshot()});
                             }
                         } catch {
                             saving = false;
@@ -103,8 +108,8 @@ async function setupImageGamePage() {
                     if (render) renderGame();
                 },
                 advanceClock(solved) {
-                    if (solved) playClock?.finish();
-                    else if (!document.hidden) playClock?.start();
+                    if (solved) playClock.finish();
+                    else if (context.active) playClock.start();
                 },
                 clearResult() {
                     resultButton.hidden = true;
@@ -130,15 +135,17 @@ async function setupImageGamePage() {
                     if (focus) [...body.querySelectorAll('[data-focus]')].find(element => element.dataset.focus === focus)?.focus({preventScroll:true});
                 }
             }
-            byId('game-reset').onclick = () => {
-                if (!confirm('この問題を最初からやり直しますか？')) return;
+            context.reset = () => {
+                if (!confirm('この問題を最初からやり直しますか？')) return false;
                 game.cleanup?.(context);
                 state = game.initial(data);
-                playClock?.reset();
+                playClock.reset();
                 resultButton.hidden = true;
                 message('');
                 context.update();
+                return true;
             };
+            byId('game-reset').onclick = context.reset;
             resultButton.onclick = () => { if (!resultDialog.open) resultDialog.showModal(); };
             resultDialog.addEventListener('close',() => resultButton.focus({preventScroll:true}));
             resultDialog.addEventListener('click',event => {
@@ -148,11 +155,11 @@ async function setupImageGamePage() {
             });
             byId('game-share').onclick = () => copyGameLink(url,id,data.problem,game.options?.(data,state),
                 byId('game-share-fallback'),byId('game-share-url'),message);
-            if (playClock) setupGamePlayHeader(context,playClock);
+            setupGamePlayHeader(context,playClock,game);
             if (fromSave) game.restore?.(context);
             renderGame();
             const result = game.result?.(context);
-            if (result) { playClock?.finish(); context.complete(...result,false); }
+            if (result) { playClock.finish(); context.complete(...result,false); }
             byId('game-title').focus();
         } catch (error) { message(error.message || errorMessage); showList(); }
     }
@@ -163,7 +170,7 @@ function restoreGameClock(saved) {
     return createPlayClock(undefined,{elapsed,started:saved?.started === true,finished:saved?.finished === true});
 }
 
-function setupGamePlayHeader(context,clock) {
+function setupGamePlayHeader(context,clock,game) {
     const header = byId('game-play-header');
     const pause = byId('pause-play');
     const menu = byId('game-menu');
@@ -179,9 +186,8 @@ function setupGamePlayHeader(context,clock) {
         if (readout.textContent !== time) readout.textContent = time;
         pause.disabled = clock.snapshot().finished;
     };
-    let paused = false;
     function setPaused(value) {
-        paused = value;
+        context.setPaused(value);
         pause.toggleAttribute('data-paused',value);
         byId('game-pause-label').textContent = value ? '再開' : '一時停止';
         byId('game-play').hidden = value;
@@ -189,17 +195,34 @@ function setupGamePlayHeader(context,clock) {
         if (value) clock.suspend();
         else if (!document.hidden) clock.resume();
         updateReadout();
-        if (!value) context.jewelView?.refreshViewport();
+        if (value) {
+            if (clock.snapshot().started && !clock.snapshot().finished) context.update({render:false});
+        } else {
+            context.jewelView?.refreshViewport();
+        }
     }
     header.hidden = false;
     byId('game-nav').hidden = true;
     byId('game-title').classList.add('extra-visually-hidden');
-    document.body.classList.add('pixel-jewel-page');
+    document.body.classList.add('image-game-playing');
     const home = document.createElement('a');
     home.href = './';
     home.className = 'action-link';
     home.textContent = 'ホームに戻る';
-    const settings = gameButton('設定',() => { setting.checked = boardSetting('showSymbols'); options.showModal(); });
+    const settings = gameButton('設定',() => {
+        menu.close();
+        setting.checked = boardSetting('showSymbols');
+        options.showModal();
+    });
+    options.addEventListener('close',() => opener.focus({preventScroll:true}));
+    for (const step of game.howTo) {
+        const item = document.createElement('li');
+        item.textContent = step;
+        byId('game-how-to-steps').append(item);
+    }
+    const note = byId('game-how-to-note');
+    note.textContent = game.howToNote ?? '';
+    note.hidden = !game.howToNote;
     const howTo = gameButton('遊び方',() => {
         menu.close();
         guide.showModal();
@@ -226,18 +249,19 @@ function setupGamePlayHeader(context,clock) {
     });
     const reset = gameButton('最初からやり直す',() => {
         menu.close();
-        byId('game-reset').click();
-        setPaused(false);
+        if (context.reset()) setPaused(false);
     });
-    actions.append(share,settings,howTo,reset,home);
+    actions.append(share);
+    if (game.symbolSettings) actions.append(settings);
+    actions.append(howTo,reset,home);
     opener.onclick = () => menu.showModal();
     menu.addEventListener('close',() => {
         if (!document.querySelector('dialog[open]')) opener.focus({preventScroll:true});
     });
-    pause.onclick = () => setPaused(!paused);
-    setting.onchange = () => { saveBoardSetting('showSymbols',setting.checked); context.update({persist:false}); };
+    pause.onclick = () => setPaused(!context.paused);
+    if (game.symbolSettings) setting.onchange = () => { saveBoardSetting('showSymbols',setting.checked); context.update({persist:false}); };
     window.addEventListener('storage',event => {
-        if (event.key !== boardSettingsKey) return;
+        if (!game.symbolSettings || event.key !== boardSettingsKey) return;
         delete boardSettings.showSymbols;
         loadBoardSettings();
         context.update({persist:false});
@@ -246,7 +270,7 @@ function setupGamePlayHeader(context,clock) {
         if (document.hidden) {
             clock.suspend();
             if (clock.snapshot().started && !clock.snapshot().finished) context.update({render:false});
-        } else if (!paused) clock.resume();
+        } else if (!context.paused) clock.resume();
         updateReadout();
     });
     if (!document.hidden) clock.resume();

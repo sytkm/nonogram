@@ -383,8 +383,15 @@ function renderJewels(context) {
 }
 
 imageGames.set('pixel-jewel',{
-    name:'Pixel Jewel', persistentBoard:true, playHeader:true, confirmSaveReplacement:false,
+    name:'Pixel Jewel', persistentBoard:true, symbolSettings:true, confirmSaveReplacement:false,
     colors:15, storageVersion:2,
+    howTo:[
+        '色が合っていないジュエルを押すと、上下左右と斜めにつながる同じ色のジュエルをまとめて選べます。選んだジュエルをもう一度押すと選択を解除できます。',
+        '下の置き場の空き枠か、盤面にある同じ色の空いた土台を押すと、空きの数だけ移せます。正しくはまったジュエルは固定されます。',
+        'ある色の土台をすべて埋めると、置き場が4枠ずつ、最大30枠まで増えます。開始時は10枠で、未完成の色が5色より少ない問題では最初からその分多く使えます。',
+        'すべての土台に正しい色のジュエルをはめるとクリアです。',
+    ],
+    howToNote:'盤面はピンチや「＋」「−」で拡大・縮小できます。',
     // チューリップの自作サンプル。
     sample:() => sampleImage([
         '0000000000',

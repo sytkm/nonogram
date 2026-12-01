@@ -136,12 +136,13 @@ function renderStream(context) {
     const selection = document.createElement('div');
     const inputs = [];
     const launch = async (area,index) => {
-        if (context.streamRunning || !state.board.some(Boolean)) return;
+        if (context.streamRun || !state.board.some(Boolean)) return;
         const move = streamMove(context,state,area,index);
         if (move?.blocked) return context.message('待機枠がいっぱいです。弾を使い切る発射体か、待機中の発射体を選んでください。');
         if (!move) return;
-        context.streamRunning = true;
-        byId('game-reset').disabled = true;
+        const run = {};
+        context.streamRun = run;
+        context.advanceClock(false);
         inputs.forEach(button => { button.setAttribute('aria-disabled','true'); });
         context.message('');
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -151,7 +152,13 @@ function renderStream(context) {
             runner.textContent = left;
             runner.style.left = (ray.side==='left' ? '0%' : ray.side==='right' ? '100%' : (ray.x+.5)/context.width*100+'%');
             runner.style.top = (ray.side==='top' ? '0%' : ray.side==='bottom' ? '100%' : (ray.y+.5)/context.height*100+'%');
-            if (!reduced) await new Promise(resolve => setTimeout(resolve,Math.min(95,1200/move.frames.length)));
+            if (!reduced) {
+                const deadline = context.elapsed() + Math.min(95,1200/move.frames.length);
+                do {
+                    await new Promise(requestAnimationFrame);
+                    if (context.streamRun !== run) return;
+                } while (!context.active || context.elapsed() < deadline);
+            }
             if (hit >= 0) {
                 setGameCell(cells[hit],context,hit,0);
                 cells[hit].textContent = '';
@@ -160,13 +167,14 @@ function renderStream(context) {
         const {board,head,waiting,history} = state;
         state.history = [...history,{board,head,waiting}].slice(-30);
         Object.assign(state,move.next);
-        context.streamRunning = false;
-        byId('game-reset').disabled = false;
-        if (state.board.some(Boolean) && !streamCanProgress(context,state)) {
+        context.streamRun = null;
+        const solved = !state.board.some(Boolean);
+        if (solved) context.advanceClock(true);
+        if (!solved && !streamCanProgress(context,state)) {
             context.message('進める手がありません。「元に戻す」か「最初からやり直す」を選んでください。');
         }
         context.update();
-        if (!state.board.some(Boolean)) context.complete('クリア！',[gamePicture(context)]);
+        if (solved) context.complete('クリア！',[gamePicture(context)]);
     };
     function row(label,area,shots) {
         const heading = document.createElement('p');
@@ -197,7 +205,7 @@ function renderStream(context) {
     row('待機枠','waiting',state.waiting);
     row('出発待ち','queue',context.queues.map((queue,i) => queue[state.head[i]]));
     const undo = gameButton('元に戻す',() => {
-        if (context.streamRunning || !state.history.length) return;
+        if (context.streamRun || !state.history.length) return;
         Object.assign(state,state.history.pop());
         context.message('');
         context.clearResult();
@@ -227,6 +235,12 @@ function renderStream(context) {
 imageGames.set('color-stream',{
     name:'流れる色のパズル',guide:'列の先頭か待機枠を選び、レーンに発射体を送り出します。',
     colors:10,
+    howTo:[
+        '出発待ちの列の先頭か、待機枠の発射体を押します。発射体は外周を進み、正面の同じ色のブロックを消します。',
+        '弾が残った発射体は待機枠に戻り、もう一度送り出せます。手詰まりになったら「元に戻す」を使えます。',
+        '盤面の色ブロックをすべて消すとクリアです。',
+    ],
+    cleanup:context => { context.streamRun = null; },
     // 色のメダルの自作サンプル。
     sample:() => sampleImage([
         '0022222200',

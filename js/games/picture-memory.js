@@ -26,7 +26,6 @@ function memoryResult(context) {
 function clearMemoryTimer(context) {
     if (!context.memory) return;
     clearInterval(context.memory.timer);
-    document.removeEventListener('visibilitychange',context.memory.visibility);
     context.memory = null;
 }
 
@@ -34,29 +33,20 @@ function showMemory(context) {
     const {state} = context;
     if (context.memory || state.views >= 2 || state.ended) return;
     state.views++;
-    let remaining = state.seconds*1000;
-    let started = document.hidden ? null : performance.now();
+    context.advanceClock(false);
+    const deadline = context.elapsed() + state.seconds*1000;
     const hide = () => {
         clearMemoryTimer(context);
         context.update({persist:false});
         context.body.querySelector('.extra-cell')?.focus({preventScroll:true});
     };
-    const countdown = () => Math.max(0,remaining-(started === null ? 0 : performance.now()-started));
     const tick = () => {
-        const left = countdown();
+        const left = Math.max(0,deadline-context.elapsed());
         const timer = context.body.querySelector('[data-memory-timer]');
         if (timer) timer.textContent = '残り '+Math.ceil(left/1000)+'秒';
         if (left === 0) hide();
     };
-    const visibility = () => {
-        if (document.hidden) {
-            remaining = countdown();
-            started = null;
-        } else if (started === null) started = performance.now();
-        tick();
-    };
-    document.addEventListener('visibilitychange',visibility);
-    context.memory = {hide, visibility, timer:setInterval(tick,100)};
+    context.memory = {hide, timer:setInterval(tick,100)};
     context.message('');
     context.update();
     tick();
@@ -131,6 +121,7 @@ function renderMemory(context) {
     actions.className = 'toolbar-group';
     const finish = cleared => {
         state.ended = cleared ? 'clear' : 'answer';
+        context.advanceClock(true);
         context.message('');
         context.update();
         context.complete(cleared ? 'クリア！' : '答えと入力した絵',memoryResult(context));
@@ -150,6 +141,11 @@ function renderMemory(context) {
 imageGames.set('picture-memory',{
     name:'ドット絵の記憶パズル',guide:'見本を覚えて、隠れたあとに色と位置を再現します。',
     colors:4,
+    howTo:[
+        '表示時間を選んで「見本を見る」を押し、色と位置を覚えます。',
+        '見本が隠れたら、パレットから色を選んで同じ絵を描きます。見本はもう一度だけ見直せます。',
+        '「答え合わせ」で違うマスの数を調べられます。色と位置がすべて一致するとクリアです。',
+    ],
     // 傘の自作サンプル。
     sample:() => sampleImage([
         '0000000000',
