@@ -195,6 +195,7 @@ function renderPieces(context) {
         }
         state.placed[hole] = selected;
         state.selected = null;
+        playBoardPaintSound(() => boardSetting('pieceSound'),{sound:'piece'});
         context.message('');
         context.advanceClock(remaining === 1);
         context.update();
@@ -357,7 +358,7 @@ function pieceResult(context) {
 }
 
 imageGames.set('picture-pieces', {
-    name:'絵合わせ',
+    name:'絵合わせ', placementSound:true,
     howTo:[
         '下の置き場でピースを選び、盤面の紺色の部分を押します。ピースをドラッグして置くこともできます。',
         '正しい位置にはまったピースは固定されます。すべて置けばクリアです。',

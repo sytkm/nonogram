@@ -205,6 +205,8 @@ function setupGamePlayHeader(context,clock,game) {
     const actions = byId('game-menu-actions');
     const opener = byId('game-menu-open');
     const setting = byId('game-show-symbols');
+    const pieceSound = byId('game-piece-sound');
+    pieceSound.closest('label').hidden = !game.placementSound;
     const readout = byId('play-time');
     const pausedNotice = byId('pause-message');
     const updateReadout = () => {
@@ -238,6 +240,7 @@ function setupGamePlayHeader(context,clock,game) {
     const settings = gameButton('設定',() => {
         menu.close();
         setting.checked = boardSetting('showSymbols');
+        pieceSound.checked = boardSetting('pieceSound');
         options.showModal();
     });
     options.addEventListener('close',() => opener.focus({preventScroll:true}));
@@ -285,12 +288,15 @@ function setupGamePlayHeader(context,clock,game) {
         if (!document.querySelector('dialog[open]')) opener.focus({preventScroll:true});
     });
     pause.onclick = () => setPaused(!context.paused);
+    pieceSound.onchange = () => saveBoardSetting('pieceSound',pieceSound.checked);
     setting.onchange = () => { saveBoardSetting('showSymbols',setting.checked); context.update({persist:false}); };
     window.addEventListener('storage',event => {
         if (event.key && event.key !== boardSettingsKey) return;
         delete boardSettings.showSymbols;
+        delete boardSettings.pieceSound;
         loadBoardSettings();
         setting.checked = boardSetting('showSymbols');
+        pieceSound.checked = boardSetting('pieceSound');
         context.update({persist:false});
     });
     document.addEventListener('visibilitychange',() => {

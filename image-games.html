@@ -19,16 +19,17 @@
     <script defer src="js/board/board-gestures.js"></script>
     <script defer src="js/board/board-viewport.js?v=pieces-viewport"></script>
     <script defer src="js/board/board-minimap.js"></script>
-    <script defer src="js/board/board-settings.js?v=pixel-jewel-20"></script>
+    <script defer src="js/board/board-settings.js?v=piece-sound"></script>
+    <script defer src="js/board/board-sound.js?v=piece-click"></script>
     <script defer src="js/play/play-clock.js"></script>
     <script defer src="js/games/common.js?v=game-color-symbols"></script>
     <script defer src="js/games/pixel-jewel.js?v=game-color-symbols"></script>
-    <script defer src="js/games/picture-pieces.js?v=piece-touch-offset"></script>
+    <script defer src="js/games/picture-pieces.js?v=piece-sound"></script>
     <script defer src="js/games/color-stream.js?v=game-color-symbols"></script>
     <script defer src="js/games/picture-memory.js?v=game-color-symbols"></script>
     <script defer src="js/ui/replace-saved-game.js?v=game-loading"></script>
     <script defer src="js/ui/dialog-dismiss.js?v=start-save"></script>
-    <script defer src="js/games/page.js?v=game-loading"></script>
+    <script defer src="js/games/page.js?v=piece-sound"></script>
 </head>
 <body class="image-games">
     <p class="game-loading" role="status">ゲームを読み込み中…</p>
@@ -89,6 +90,7 @@
         <dialog id="game-options" aria-labelledby="game-options-title">
             <h2 id="game-options-title">設定</h2>
             <label><input id="game-show-symbols" type="checkbox"> 色の記号を表示</label>
+            <label hidden><input id="game-piece-sound" type="checkbox"> ピースの配置音を鳴らす</label>
             <form method="dialog"><button class="action-link" autofocus>閉じる</button></form>
         </dialog>
         <dialog id="game-how-to" aria-labelledby="game-how-to-title">
