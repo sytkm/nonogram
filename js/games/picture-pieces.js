@@ -1,4 +1,26 @@
-const minPiecePixels = 10;
+const minPiecePixels = 20;
+const maxPieceGap = 5;
+
+function pictureGapNeighbors(index,pixels,width,height,maxGap = maxPieceGap) {
+    const x = index % width, y = Math.floor(index / width);
+    const neighbors = [];
+    for (const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]]) {
+        for (let distance = 1; distance <= maxGap + 1; distance++) {
+            const nextX = x + distance * dx, nextY = y + distance * dy;
+            if (nextX < 0 || nextX >= width || nextY < 0 || nextY >= height) break;
+            const next = nextY * width + nextX;
+            if (!pixels[next]) continue;
+            if (distance > 1) neighbors.push({index:next,gap:distance-1});
+            break;
+        }
+    }
+    return neighbors;
+}
+
+function pictureNeighbors(index,pixels,width,height) {
+    return [...gridNeighbors(index,width,height).filter(i => pixels[i]),
+        ...pictureGapNeighbors(index,pixels,width,height).map(next => next.index)];
+}
 
 function splitPicture(pixels, width, height) {
     const pending = new Set(pixels.flatMap((color,i) => color ? [i] : []));
@@ -10,6 +32,11 @@ function splitPicture(pixels, width, height) {
         cells.forEach(i => { pending.delete(i); owner[i] = groups.length; });
         groups.push(cells);
     }
+    function join(from,to) {
+        groups[to].push(...groups[from]);
+        for (const i of groups[from]) owner[i] = to;
+        groups[from] = [];
+    }
     for (let g = 0; g < groups.length; g++) {
         const cells = groups[g];
         if (!cells.length || cells.length >= minPiecePixels) continue;
@@ -20,10 +47,26 @@ function splitPicture(pixels, width, height) {
             borders.set(other, (borders.get(other) ?? 0) + (pixels[i] === pixels[j] ? 2 : 1));
         }
         const target = [...borders].sort((a,b) => b[1]-a[1] || groups[a[0]].length-groups[b[0]].length || a[0]-b[0])[0]?.[0];
-        if (target === undefined) continue;
-        groups[target].push(...cells);
-        cells.forEach(i => { owner[i] = target; });
-        groups[g] = [];
+        if (target !== undefined) join(g,target);
+    }
+    for (let g = 0; g < groups.length; g++) {
+        const cells = groups[g];
+        const across = new Set(cells.flatMap(i => pictureGapNeighbors(i,pixels,width,height,1)).map(next => owner[next.index]));
+        const adjacent = new Set(cells.flatMap(i => gridNeighbors(i,width,height)).map(i => owner[i]));
+        for (const other of across) {
+            if (other !== g && !adjacent.has(other)) join(other,g);
+        }
+    }
+    for (let g = 0; g < groups.length; g++) {
+        const cells = groups[g];
+        if (!cells.length || cells.length >= minPiecePixels) continue;
+        const gaps = new Map();
+        for (const i of cells) for (const {index,gap} of pictureGapNeighbors(i,pixels,width,height)) {
+            const other = owner[index];
+            if (other !== g && gap < (gaps.get(other) ?? Infinity)) gaps.set(other,gap);
+        }
+        const target = [...gaps].sort((a,b) => a[1]-b[1] || groups[a[0]].length-groups[b[0]].length || a[0]-b[0])[0]?.[0];
+        if (target !== undefined) join(g,target);
     }
     return groups.filter(cells => cells.length).map(cells => cells.sort((a,b) => a-b));
 }
@@ -39,12 +82,23 @@ function preparePicturePieces(pixels,width,height,options) {
     const seen = new Set();
     if (!Array.isArray(pieces) || !pieces.length) throw Error('ピースを作れる画像を選んでください。');
     for (const cells of pieces) {
-        if (!Array.isArray(cells) || cells.length < minPiecePixels ||
+        if (!Array.isArray(cells) || !cells.length ||
             cells.some((i,n) => !Number.isInteger(i) || !pixels[i] || seen.has(i) || (n && cells[n-1] >= i))) {
-            throw Error('10マス以上のピースに分けられません。画像を切り抜くか別の画像を選んでください。');
+            throw Error('ピースのデータが不正です。');
         }
         const members = new Set(cells);
-        if (connectedCells(cells[0],width,height,i => members.has(i)).length !== cells.length) throw Error('ピースの形が不正です。');
+        const reachable = new Set([cells[0]]);
+        for (const i of reachable) {
+            for (const j of pictureNeighbors(i,pixels,width,height)) {
+                if (members.has(j)) reachable.add(j);
+            }
+        }
+        if (reachable.size !== cells.length) throw Error('ピースの形が不正です。');
+        // 保存・共有された分割は従来の10マス基準でも復元する。
+        if (cells.length < (options?.pieces ? 10 : minPiecePixels) &&
+            cells.some(i => gridNeighbors(i,width,height).some(j => pixels[j] && !members.has(j)))) {
+            throw Error('他のピースと接している小さなピースをまとめられません。');
+        }
         cells.forEach(i => seen.add(i));
     }
     if (seen.size !== pixels.filter(Boolean).length) throw Error('ピースに抜けがあるため開けません。');
@@ -105,9 +159,11 @@ function renderPieces(context) {
     tray.setAttribute('role','group');
     tray.setAttribute('aria-label','未配置のピース');
     const count = document.createElement('p');
-    const remaining = pieces.length-state.placed.filter(id => id !== null).length;
+    const placed = new Set(state.placed);
+    placed.delete(null);
+    const remaining = pieces.length-placed.size;
     count.textContent = '残り ' + remaining + ' 個';
-    let selected = state.placed.includes(state.selected) ? null : state.selected;
+    let selected = placed.has(state.selected) ? null : state.selected;
     function highlight() {
         for (const item of tray.children) item.setAttribute('aria-pressed',String(Number(item.dataset.piece) === selected));
     }
