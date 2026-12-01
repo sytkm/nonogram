@@ -64,7 +64,7 @@
 #game-how-to li + li { margin-top: .55rem; }
 .extra-cell.piece-hole { background: #192c4d; }
 .piece-tray button { min-width: 3.5rem; min-height: 3.5rem; touch-action: none; }
-.piece-tray canvas { display: block; width: 2.6rem; height: 2.6rem; object-fit: contain; image-rendering: pixelated; }
+.piece-tray canvas { display: block; width: 2.6rem; height: 2.6rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 .piece-ghost { position: fixed; z-index: 10; width: 4rem; height: 4rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; transform: translate(-50%,-50%); }
 .stream-stage { position: relative; border: .65rem solid var(--ui-rule-strong); padding: .65rem; width: min(100%, calc(var(--columns) * 2.5rem + 2.6rem)); margin: 1rem 0; }
 .stream-stage .extra-grid { width: 100%; min-width: 0; }
@@ -94,6 +94,7 @@
 
 .piece-board-window { height: min(52dvh, calc(var(--game-rows) * 2.75rem + 2px), max(5rem, 88vw)); margin-block-start: .5rem; padding: 0; }
 .piece-grid { display: block; position: relative; box-sizing: border-box; min-width: 0; border: 0; touch-action: none; }
+.piece-grid::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--ui-rule-strong); pointer-events: none; }
 .piece-grid .extra-cell {
     position: absolute;
     box-sizing: border-box;

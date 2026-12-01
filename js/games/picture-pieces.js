@@ -146,9 +146,16 @@ function renderPieces(context) {
             button.setPointerCapture(pointerId);
             function endDrag() {
                 ghost?.remove();
-                button.onpointermove = button.onpointerup = button.onpointercancel = button.onlostpointercapture = null;
+                document.removeEventListener('pointermove',moveDrag,true);
+                document.removeEventListener('pointerup',dropDrag,true);
+                document.removeEventListener('pointercancel',cancelDrag,true);
+                button.removeEventListener('lostpointercapture',cancelDrag);
+                window.removeEventListener('blur',endDrag);
             }
-            button.onpointermove = move => {
+            function cancelDrag(event) {
+                if (event.pointerId === pointerId) endDrag();
+            }
+            function moveDrag(move) {
                 if (move.pointerId !== pointerId || Math.hypot(move.clientX-startX,move.clientY-startY) < 8 && !ghost) return;
                 if (!ghost) {
                     ghost = pieceIcon(context,indices);
@@ -156,11 +163,14 @@ function renderPieces(context) {
                     document.body.append(ghost);
                     select(id);
                 }
+                const overBoard = grid.contains(document.elementFromPoint(move.clientX,move.clientY));
+                const bounds = grid.getBoundingClientRect();
+                ghost.style.width = overBoard ? ghost.width * bounds.width / context.width + 'px' : '';
+                ghost.style.height = overBoard ? ghost.height * bounds.height / context.height + 'px' : '';
                 ghost.style.left = move.clientX + 'px';
                 ghost.style.top = move.clientY + 'px';
-            };
-            button.onpointercancel = button.onlostpointercapture = endDrag;
-            button.onpointerup = end => {
+            }
+            function dropDrag(end) {
                 if (end.pointerId !== pointerId) return;
                 const dragged = Boolean(ghost);
                 endDrag();
@@ -184,7 +194,12 @@ function renderPieces(context) {
                 });
                 if (nearby.size === 1) place(nearby.values().next().value);
                 else context.message('ピースが合いません。別の位置を選んでください。');
-            };
+            }
+            document.addEventListener('pointermove',moveDrag,true);
+            document.addEventListener('pointerup',dropDrag,true);
+            document.addEventListener('pointercancel',cancelDrag,true);
+            button.addEventListener('lostpointercapture',cancelDrag);
+            window.addEventListener('blur',endDrag);
         };
         buttons.push(button);
         tray.append(button);
