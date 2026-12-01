@@ -62,11 +62,9 @@
 .extra-page #game-how-to h2 { margin: 0; }
 #game-how-to ol { padding-inline-start: 1.5rem; }
 #game-how-to li + li { margin-top: .55rem; }
-.extra-cell.piece-hole { background: #192c4d; }
 .piece-tray button { min-width: 3.5rem; min-height: 3.5rem; touch-action: none; }
 .piece-tray canvas { display: block; width: 2.6rem; height: 2.6rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
-.piece-ghost { position: fixed; z-index: 10; width: 4rem; height: 4rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; transform: translate(-50%,-50%); }
-.piece-ghost-touch { transform: none; }
+.piece-ghost { position: fixed; z-index: 10; width: 4rem; height: 4rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; left: 0; top: 0; }
 .stream-stage { position: relative; border: .65rem solid var(--ui-rule-strong); padding: .65rem; width: min(100%, calc(var(--columns) * 2.5rem + 2.6rem)); margin: 1rem 0; }
 .stream-stage .extra-grid { width: 100%; min-width: 0; }
 .stream-grid .extra-cell { cursor: default; }
@@ -97,13 +95,11 @@
 .piece-board-window { height: min(52dvh, calc(var(--game-rows) * 2.75rem + 2px), max(5rem, 88vw)); margin-block-start: .5rem; padding: 0; }
 .piece-grid { display: block; position: relative; box-sizing: border-box; min-width: 0; border: 0; touch-action: none; }
 .piece-grid::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--ui-rule-strong); pointer-events: none; }
-.piece-grid .extra-cell {
-    position: absolute;
-    box-sizing: border-box;
-    border: 0;
-    aspect-ratio: auto;
-    width: calc(100% / var(--columns));
-    height: calc(100% / var(--game-rows));
-    left: calc(100% * var(--column) / var(--columns));
-    top: calc(100% * var(--row) / var(--game-rows));
+.piece-bitmap,
+.piece-board-cursor { position: absolute; display: block; pointer-events: none; }
+.piece-bitmap { image-rendering: pixelated; }
+.piece-grid:focus-visible .piece-board-cursor {
+    z-index: 1;
+    outline: 2px solid #175caa;
+    background: #175caa22;
 }
