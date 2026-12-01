@@ -28,12 +28,15 @@ function gridNeighbors(index, width, height, diagonal = false) {
 }
 
 // 起点から近い順。同じ距離では、上の行、左の列を優先する。
-function connectedCells(start, width, height, allowed, diagonal = false) {
+function connectedCells(start, width, height, allowed, diagonal = false, maxCells = Infinity) {
     if (!allowed(start)) return [];
     const seen = new Set([start]), result = [];
     let layer = [start];
     while (layer.length) {
-        result.push(...layer);
+        for (const index of layer) {
+            result.push(index);
+            if (result.length === maxCells) return result;
+        }
         const next = [];
         for (const index of layer) for (const neighbor of gridNeighbors(index, width, height, diagonal)) {
             if (seen.has(neighbor) || !allowed(neighbor)) continue;
@@ -46,9 +49,9 @@ function connectedCells(start, width, height, allowed, diagonal = false) {
 }
 
 function buildGameProblem(game, source, options) {
-    const problem = normalizePaintPuzzle(source);
+    const problem = (game.normalizeProblem ?? normalizePaintPuzzle)(source);
     const width = problem.matrix[0].length, height = problem.matrix.length;
-    if (Math.max(width, height) > imageGameSideLimit || problem.palette.length - 1 > game.colors) {
+    if (!game.normalizeProblem && (Math.max(width, height) > imageGameSideLimit || problem.palette.length - 1 > game.colors)) {
         throw Error('この遊び方は縦・横とも' + imageGameSideLimit + 'マス・塗る色' + game.colors + '色までです。「色とマス数」で調整してください。');
     }
     const pixels = problem.matrix.flat();

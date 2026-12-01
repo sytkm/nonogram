@@ -214,7 +214,13 @@ function makeColorPuzzle({ data, width, height }, maxColors = MAX_CONVERSION_COL
         pixels.push(entry);
     }
 
-    const palette = reducePaintColors([...colors.values()], maxColors);
+    const palette = maxColors === Infinity ? [[255, 255, 255]] : reducePaintColors([...colors.values()], maxColors);
+    if (maxColors === Infinity) {
+        for (const entry of colors.values()) {
+            entry.paletteIndex = palette.length;
+            palette.push(entry.rgb);
+        }
+    }
     const matrix = Array.from({ length: height }, (_, row) =>
         Array.from({ length: width }, (_, column) => pixels[row * width + column]?.paletteIndex ?? 0)
     );

@@ -58,3 +58,7 @@
 .extra-page #game-how-to h2 { margin: 0; }
 #game-how-to ol { padding-inline-start: 1.5rem; }
 #game-how-to li + li { margin-top: .55rem; }
+.extra-cell.piece-hole { background: #192c4d; }
+.piece-tray button { min-width: 3.5rem; min-height: 3.5rem; touch-action: none; }
+.piece-tray canvas { display: block; width: 2.6rem; height: 2.6rem; object-fit: contain; image-rendering: pixelated; }
+.piece-ghost { position: fixed; z-index: 10; width: 4rem; height: 4rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; transform: translate(-50%,-50%); }
