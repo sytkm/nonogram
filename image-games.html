@@ -22,7 +22,9 @@
     <script defer src="js/games/picture-pieces.js?v=piece-tray-order"></script>
     <script defer src="js/games/color-stream.js?v=game-controls"></script>
     <script defer src="js/games/picture-memory.js?v=game-controls"></script>
-    <script defer src="js/games/page.js?v=pause-screen"></script>
+    <script defer src="js/ui/replace-saved-game.js"></script>
+    <script defer src="js/ui/dialog-dismiss.js?v=start-save"></script>
+    <script defer src="js/games/page.js?v=start-save"></script>
 </head>
 <body class="image-games">
     <main class="extra-page">
@@ -95,6 +97,18 @@
             <div id="game-result-body"></div>
             <form method="dialog"><button class="action-link" autofocus>閉じる</button></form>
         </dialog>
+    <dialog id="replace-game-dialog" aria-labelledby="replace-game-title">
+        <form method="dialog">
+            <h2 id="replace-game-title">保存したゲームがあります</h2>
+            <p id="replace-game-summary"></p>
+            <p>新しく始めると、上に表示した保存は上書きされます。</p>
+            <div class="toolbar-group">
+                <button type="submit" value="cancel" class="action-link" autofocus>キャンセル</button>
+                <button type="submit" value="new" class="action-link">新しく始める</button>
+                <button type="submit" value="resume" class="action-link">保存したゲームを遊ぶ</button>
+            </div>
+        </form>
+    </dialog>
     </main>
     <section id="pause-message" role="status" hidden>
         <div class="pause-copy">

@@ -66,18 +66,6 @@ function setupPaintProgress() {
     });
 }
 
-async function confirmPaintReplacement() {
-    const saved = readPaintProgress();
-    if (!saved || saved.board.finished) return true;
-    const dialog = document.getElementById('paint-replace-dialog');
-    document.getElementById('paint-replace-summary').textContent = document.getElementById('saved-paint-summary').textContent;
-    dialog.returnValue = '';
-    return new Promise(resolve => {
-        dialog.addEventListener('close', () => resolve(dialog.returnValue === 'replace'), { once: true });
-        dialog.showModal();
-    });
-}
-
 async function openPaintShare(puzzle) {
     const dialog = document.getElementById('paint-share-dialog');
     if (dialog.open) return;
@@ -97,7 +85,17 @@ async function openPaintShare(puzzle) {
 
 async function startPaintPuzzle(source, saved) {
     const puzzle = normalizePaintPuzzle(source);
-    if (!saved && !await confirmPaintReplacement()) return;
+    if (!saved) {
+        const previous = readPaintProgress();
+        if (previous) {
+            const { matrix } = previous.puzzle;
+            const status = previous.board.finished ? 'クリア済み' : '未クリア';
+            const choice = await chooseSavedGame('塗り絵 · ' + matrix[0].length + '×' + matrix.length +
+                'マス · ' + status + ' · ' + formatPlayTime(previous.clock.elapsed));
+            if (choice === 'resume') return startPaintPuzzle(previous.puzzle, previous);
+            if (choice !== 'new') return;
+        }
+    }
     suspendCurrentPuzzle();
     flushProgress();
     const { matrix, palette, blank } = puzzle;
@@ -173,6 +171,7 @@ async function startPaintPuzzle(source, saved) {
     }
     paletteControls.updateRemaining(remaining);
     updateProgress(false);
+    if (!saved) flushProgress(true);
     // 大きい盤面は番号を読める倍率で始め、全体表示は利用者が選べるようにする。
     const viewport = document.getElementById('pixelcanvas');
     if (Math.min(viewport.clientWidth / matrix[0].length, viewport.clientHeight / matrix.length) >= 12) {

@@ -71,6 +71,7 @@ test('準備と初回案内を除き、盤面が使えるようになった時�
     let now = 0;
     let prepared;
     let closeGuide;
+    const writes = [];
     const result = new Promise(resolve => { prepared = resolve; });
     const context = vm.createContext({
         document: { getElementById, querySelector: () => ({ append() {}, setAttribute() {} }) },
@@ -81,7 +82,9 @@ test('準備と初回案内を除き、盤面が使えるようになった時�
         setPaintPresentation() {},
         drawUnderPalette() {},
         setupBoard: () => ({ stopStroke() {} }),
+        readProgress: () => null,
         setProgressSource() {},
+        flushProgress: force => writes.push(force),
         matchesIntendedImage: () => false,
     });
     for (const name of ['play-clock.js', 'puzzle-play.js']) {
@@ -98,6 +101,7 @@ test('準備と初回案内を除き、盤面が使えるようになった時�
     assert.equal(clock.elapsed(), 0);
     prepared({ quality: 'unique' });
     await opening;
+    assert.deepEqual(writes, [true]);
     now = 7_000;
     assert.equal(clock.elapsed(), 0);
     closeGuide();
