@@ -21,7 +21,9 @@ function readPaintProgress() {
         typeof clock.started !== 'boolean' || typeof clock.finished !== 'boolean') return null;
     const complete = paintColorProgress(saved.puzzle, cells).every(count => count === 0);
     if (Boolean(saved.board.finished) !== complete || clock.finished !== complete) return null;
-    const normalized = normalizePaintPuzzle(saved.puzzle);
+    // 旧保存の空白は、当時のクリア条件を保ったまま再開する。
+    const legacy = matrix.some(row => row.includes(blank));
+    const normalized = legacy ? normalizePuzzlePalette(saved.puzzle) : normalizePaintPuzzle(saved.puzzle);
     if (saved.puzzle.blank !== 0 || JSON.stringify(normalized.matrix) !== JSON.stringify(matrix) ||
         JSON.stringify(normalized.palette) !== JSON.stringify(saved.puzzle.palette)) return null;
     return saved;
@@ -84,7 +86,7 @@ async function openPaintShare(puzzle) {
 }
 
 async function startPaintPuzzle(source, saved) {
-    const puzzle = normalizePaintPuzzle(source);
+    const puzzle = saved ? source : normalizePaintPuzzle(source);
     if (!saved) {
         const previous = readPaintProgress();
         if (previous) {

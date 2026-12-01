@@ -332,7 +332,7 @@ test('塗り絵の寸法上限は既存ノノグラムを制限せず、調整�
 
 test('塗り色16色のパレットPNGは元の配色を保ち、減色すれば塗り絵を開始できる', async () => {
     const ui = setup({ indexedPuzzle: {
-        matrix: [Array.from({ length: 16 }, (_, n) => n)],
+        matrix: [Array.from({ length: 17 }, (_, n) => n)],
         palette: Array.from({ length: 16 }, (_, n) => [n * 15, n * 10, n * 5]), blank: 16,
     } });
     await ui.element('file').change();
