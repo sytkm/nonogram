@@ -84,12 +84,14 @@ function setupImagePicker() {
     function picturePiecesSource() {
         const image = currentImage.croppedImage ?? currentImage.image;
         const { width, height } = fullImageRegion(image);
-        const side = currentImage.pixelArtSide ?? Math.max(width, height);
-        const size = fitPuzzleSize(width, height, side);
+        const longestSide = side.valueAsNumber;
+        const size = fitPuzzleSize(width, height, longestSide);
         if (size.width * size.height > maxSharedPuzzleCells) {
-            throw Error('絵合わせは盤面全体で4万マスまでです。画像を切り抜くか、別の画像をお試しください。');
+            throw Error('絵合わせは盤面全体で4万マスまでです。「色とマス数」でマス数を減らしてください。');
         }
-        return currentImage.originalPuzzle ?? makeColorPuzzle(rasterizePuzzleImage(image, side, true), Infinity);
+        return currentImage.originalPuzzle
+            ? resizeIndexedPuzzle(currentImage.originalPuzzle, longestSide)
+            : makeColorPuzzle(rasterizePuzzleImage(image, longestSide, true), Infinity);
     }
 
     function updatePreview() {
@@ -113,7 +115,10 @@ function setupImagePicker() {
             };
         }
         currentImage.puzzle = puzzle;
-        if (typeof updateImageGamePreview === 'function') updateImageGamePreview(playPreview.disabled ? null : currentImage.puzzle, picturePiecesSource);
+        if (typeof updateImageGamePreview === 'function') {
+            updateImageGamePreview(playPreview.disabled ? null : currentImage.puzzle,
+                playPreview.disabled ? null : picturePiecesSource);
+        }
         const paintProblem = paintPuzzleProblem(puzzle);
         paintPreview.disabled = sharePaintPreview.disabled = playPreview.disabled || Boolean(paintProblem);
         paintHelp.textContent = paintProblem || '番号と同じ色でマスを塗って、絵を完成させます。';
@@ -298,9 +303,9 @@ function setupImagePicker() {
     side.addEventListener('input', () => {
         playPreview.disabled = !side.validity.valid || !side.value;
         splitPreview.disabled = playPreview.disabled;
-        if (typeof updateImageGamePreview === 'function') updateImageGamePreview(playPreview.disabled ? null : currentImage.puzzle, picturePiecesSource);
         paintPreview.disabled = sharePaintPreview.disabled = playPreview.disabled;
         if (playPreview.disabled) {
+            if (typeof updateImageGamePreview === 'function') updateImageGamePreview(null);
             resetSize.disabled = false;
             resetPreviewChecks();
             updatePuzzleSharing();
