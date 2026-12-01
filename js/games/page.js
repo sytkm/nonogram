@@ -181,7 +181,7 @@ function setupGamePlayHeader(context,clock,game) {
     const opener = byId('game-menu-open');
     const setting = byId('game-show-symbols');
     const readout = byId('play-time');
-    const pausedNotice = byId('game-paused');
+    const pausedNotice = byId('pause-message');
     const updateReadout = () => {
         const time = formatPlayTime(clock.elapsed());
         if (readout.textContent !== time) readout.textContent = time;
@@ -241,7 +241,7 @@ function setupGamePlayHeader(context,clock,game) {
     for (const type of ['gesturestart','gesturechange']) {
         document.addEventListener(type,event => {
             if (!document.querySelector('dialog[open]') &&
-                event.target.closest?.('#game-play-header, #game-play, #game-paused')) event.preventDefault();
+                event.target.closest?.('#game-play-header, #game-play, #pause-message')) event.preventDefault();
         },{passive:false});
     }
     const share = gameButton('問題の共有リンクをコピー',() => {
