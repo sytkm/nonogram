@@ -85,6 +85,20 @@ header:has(#play-panel:not([hidden])),
     font-weight: 700;
 }
 
+/* 通知で盤面の表示領域が変わらないよう、プレイ中は同じ高さを確保する。 */
+body:has(#play-panel:not([hidden]), #mosaic-panel:not([hidden])) .play-notices,
+.image-game-playing .play-notices {
+    box-sizing: border-box;
+    flex: none;
+    block-size: 3.4rem;
+    overflow: auto;
+    scrollbar-gutter: stable;
+}
+body:not(.image-games) .play-notices { padding-inline: 1rem; }
+body:not(:has(#play-actions:not([hidden]))) #board-notices { display: none; }
+.play-notices > p { margin: .25rem 0; font-size: .875rem; }
+.play-notices > p:empty { display: none; }
+
 #hint-message,
 #conflict-message,
 #board-result {
@@ -104,7 +118,7 @@ body:has(#play-panel.is-viewing-tile) #board-side-controls .play-only {
     display: none;
 }
 
-#play-panel.is-viewing-tile #board-result {
+body:has(#play-panel.is-viewing-tile) #board-result {
     margin-block: 0.65rem;
     font-size: 1rem;
 }
@@ -850,8 +864,8 @@ body:not(:has(#play-panel:not([hidden]), #mosaic-panel:not([hidden]))) #open-pla
 }
 
 #progress-warning {
-    margin: 0.25rem 1rem;
-    font-size: 0.875rem;
+    margin: .25rem 0;
+    font-size: .875rem;
 }
 
 #progress-warning:empty {
