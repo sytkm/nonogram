@@ -206,5 +206,5 @@ function setupImageGameViewport(context,{grid,viewport,minimapCells,palette,comp
             event.stopPropagation();
         }
     },true);
-    return context.boardViewport = {minimap,refreshViewport,fit:boardView.fitBoard};
+    return context.boardViewport = {minimap,refreshViewport,fit:boardView.fitBoard,scrollCellIntoView:boardView.scrollCellIntoView};
 }

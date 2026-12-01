@@ -106,3 +106,20 @@ test('絵合わせは200マスを超える辺と256色を超える配色をそ�
     assert.deepEqual(Array.from(data.problem.palette[width]), palette.at(-1));
     assert.equal(data.pieces.flat().length, width);
 });
+
+test('ドラッグは直接触れた同形のピースを優先し、近接候補が一つの場合だけ補助する', () => {
+    const context = {
+        width: 5, height: 1, holes: [0,-1,1,-1,2],
+        signatures: ['same','same','different'],
+        state: {placed: [null,null,null]},
+    };
+    const drop = x => api.pictureDropCell(context,0,x,5,10,10);
+    assert.equal(drop(5),0);
+    assert.equal(drop(-4),0);
+    assert.equal(drop(15),-1, '二つある同形の近接候補には吸着しない');
+    assert.equal(drop(27),2);
+    assert.equal(drop(45),-1, '色や形が異なる領域には置けない');
+    context.state.placed[0] = 0;
+    assert.equal(drop(5),-1, '配置済みの領域は候補にしない');
+    assert.equal(drop(15),2);
+});
