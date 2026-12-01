@@ -275,8 +275,10 @@ function setupImagePicker() {
                 try {
                     const src = await readBase64(file);
                     if (currentImage !== selection) return;
-                    selection.originalPuzzle = decodeLegacyPng(src);
-                    selection.shareSource = src;
+                    const decodedPuzzle = decodeLegacyPng(src);
+                    selection.originalPuzzle = mergeIdenticalIndexedColors(decodedPuzzle);
+                    // 色番号を統合した問題を元のPNGで共有すると、色がまた分かれてしまう。
+                    if (selection.originalPuzzle === decodedPuzzle) selection.shareSource = src;
                 } catch {
                     if (currentImage !== selection) return;
                     fallbackMessage = 'このPNGはカラー問題にできません。白黒のプレビューを表示しました。';

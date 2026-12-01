@@ -8,6 +8,7 @@ function setup({ decodeFails = false, pngColorType, pixelArtSide, indexedPuzzle 
     const elements = {};
     const painted = [];
     const starts = [];
+    const mosaics = [];
     const splitShares = [];
     const normalShares = [];
     const sourceReads = [];
@@ -38,7 +39,7 @@ function setup({ decodeFails = false, pngColorType, pixelArtSide, indexedPuzzle 
         mosaicShareURL: (_, puzzle) => new Promise(resolve => splitShares.push({ puzzle, resolve })),
         setupQualityCheck: () => () => {},
     });
-    for (const name of ['js/image/image-input.js', 'js/play/mosaic.js', 'js/ui/share-controls.js', 'js/puzzle/paint-by-number.js', 'js/image/image-preview.js']) {
+    for (const name of ['js/image/image-input.js', 'js/play/mosaic.js', 'js/ui/share-controls.js', 'js/puzzle/paint-by-number.js', 'js/puzzle/puzzle-rules.js', 'js/image/image-preview.js']) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, '..', name), 'utf8'), context);
     }
     context.setupPuzzleShare = (group, url) => { group.url = url; };
@@ -76,8 +77,10 @@ function setup({ decodeFails = false, pngColorType, pixelArtSide, indexedPuzzle 
     };
     context.leavePuzzleScreen = () => {};
     context.startPuzzle = (puzzle, options) => starts.push({ puzzle, options });
+    context.openMosaic = puzzle => mosaics.push(puzzle);
     context.setupImagePicker();
-    return { element, original, painted, starts, splitShares, normalShares, sourceReads, rasterizations: () => rasterizations };
+    return { element, original, painted, starts, mosaics, splitShares, normalShares, sourceReads,
+        makeNumber: context.makeNumber, rasterizations: () => rasterizations };
 }
 
 test('パレットPNGは200マス超でも再変換せずプレビューし、空白を白で描く', async () => {
@@ -109,6 +112,30 @@ test('元のPNGの共有操作はプレビューにあり、元のマス・色�
     assert.equal(ui.starts[0].puzzle, ui.original);
     assert.equal(ui.element('preview-share').url, '?original-png');
     assert.equal(ui.starts[0].options.generated, false);
+});
+
+test('読み込んだパレットPNGの同じ塗り色を統合し、空白と異なる色は区別する', async () => {
+    const ui = setup({
+        indexedPuzzle: {
+            // 0番と3番は同じRGBでも、0番は空白、3番は塗り色。
+            matrix: [[2, 1, 0, 3, 4]],
+            palette: [[255, 255, 255], [0, 20, 55], [0, 20, 55], [255, 255, 255], [0, 20, 56]],
+            blank: 0,
+        },
+    });
+    await ui.element('file').change();
+    assert.match(ui.element('paint-color-result').textContent, /塗る色3色 ＋ 背景色1色/);
+    ui.element('split-preview').click();
+    ui.element('play-preview').click();
+    const { matrix, blank } = ui.mosaics[0];
+    assert.deepEqual([...matrix[0]], [1, 1, 0, 3, 4]);
+    assert.equal(blank, 0);
+    assert.equal(JSON.stringify(ui.makeNumber(matrix, blank)[0]), '[[[1,2],[3,1],[4,1]]]');
+    assert.deepEqual(ui.original.matrix, [[2, 1, 0, 3, 4]]);
+    assert.equal(ui.normalShares[0].puzzle, ui.mosaics[0]);
+    assert.equal(ui.splitShares[0].puzzle, ui.mosaics[0]);
+    assert.equal(ui.starts[0].puzzle, ui.mosaics[0]);
+    assert.equal(ui.starts[0].options.shareSource, undefined);
 });
 
 test('白黒を調整した後、不正なサイズからでも元のカラーへ戻れる', async () => {
