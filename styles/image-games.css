@@ -32,9 +32,9 @@
 .game-menu-icon { display: inline-block; width: .9rem; height: .65rem; border-block: 2px solid; position: relative; }
 .game-menu-icon::after { content: ''; position: absolute; inset: calc(50% - 1px) 0 auto; border-top: 2px solid; }
 .extra-board-window { max-height: min(60dvh,38rem); }
-.jewel-stage { position: relative; }
-.jewel-board-window { height: min(52dvh, calc(var(--jewel-rows) * 2.75rem), max(13rem, 88vw)); margin-block: .7rem .35rem; padding: 0; }
-.jewel-stage + .board-zoom { margin-block: .55rem; }
+.image-game-board-stage { position: relative; }
+.jewel-board-window { height: min(52dvh, calc(var(--game-rows) * 2.75rem), max(13rem, 88vw)); margin-block: .7rem .35rem; padding: 0; }
+.image-game-board-stage + .board-zoom { margin-block: .55rem; }
 .jewel-grid { min-width: 0; touch-action: none; }
 .jewel-grid .extra-cell,
 .jewel-tray .extra-cell { display: grid; place-items: center; aspect-ratio: 1; border: 1px solid #746a5b85; border-radius: .14rem; }
@@ -90,3 +90,16 @@
 .memory-palette button { background: var(--cell); color: var(--cell-ink); }
 .memory-compare { display: flex; gap: 1rem; }
 .memory-compare figure { flex: 1; margin: 0; min-width: 0; }
+
+.piece-board-window { height: min(52dvh, calc(var(--game-rows) * 2.75rem + 2px), max(5rem, 88vw)); padding: 0; }
+.piece-grid { display: block; position: relative; box-sizing: border-box; min-width: 0; border: 0; touch-action: none; }
+.piece-grid .extra-cell {
+    position: absolute;
+    box-sizing: border-box;
+    aspect-ratio: auto;
+    width: calc(100% / var(--columns));
+    height: calc(100% / var(--game-rows));
+    left: calc(100% * var(--column) / var(--columns));
+    top: calc(100% * var(--row) / var(--game-rows));
+}
+.piece-grid.piece-overview .extra-cell { border: 0; }

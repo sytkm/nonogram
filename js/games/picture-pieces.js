@@ -67,12 +67,31 @@ function pieceIcon(context, cells) {
     return canvas;
 }
 
+function createPieceView(context) {
+    const {grid,cells} = gameBoard(context,'ピースの配置先');
+    grid.classList.add('piece-grid');
+    grid.style.setProperty('--game-rows',context.height);
+    for (const [index,cell] of cells.entries()) {
+        cell.style.setProperty('--column',index % context.width);
+        cell.style.setProperty('--row',Math.floor(index/context.width));
+    }
+    const viewport = document.createElement('div');
+    viewport.className = 'extra-board-window piece-board-window';
+    viewport.append(grid);
+    const extras = document.createElement('div');
+    const minimapCells = Array.from({length:context.height},() => Array(context.width).fill(0));
+    const holeColor = context.problem.palette.length;
+    const palette = [...context.problem.palette,[25,44,77]];
+    const {minimap} = setupImageGameViewport(context,{grid,viewport,minimapCells,palette,allowSubpixelFit:true,
+        compact: size => grid.classList.toggle('piece-overview',size < 4)});
+    context.body.append(extras);
+    return {grid,cells,extras,minimap,minimapCells,holeColor};
+}
+
 function renderPieces(context) {
     const {state, body, pieces, holes, signatures} = context;
-    const {grid,cells} = gameBoard(context,'ピースの配置先');
-    const window = document.createElement('div');
-    window.className = 'extra-board-window';
-    window.append(grid);
+    const {grid,cells,extras,minimap,minimapCells,holeColor} = context.pieceView ??= createPieceView(context);
+    const oldTrayScroll = extras.querySelector('.piece-tray')?.scrollLeft ?? 0;
     const tray = document.createElement('div');
     tray.className = 'extra-tray piece-tray';
     tray.setAttribute('role','group');
@@ -86,7 +105,7 @@ function renderPieces(context) {
     }
     function select(id) { selected = id; state.selected = id; highlight(); }
     function place(index) {
-        if (selected === null || holes[index] < 0 || state.placed[holes[index]] !== null) return;
+        if (!context.active || selected === null || holes[index] < 0 || state.placed[holes[index]] !== null) return;
         const hole = holes[index];
         if (signatures[hole] !== signatures[selected]) {
             context.message('ピースが合いません。別の位置を選んでください。');
@@ -112,6 +131,7 @@ function renderPieces(context) {
                 cell.style.setProperty('border-' + side + '-color',!waiting || hole !== holes[other] || edge ? 'var(--ui-rule)' : 'transparent');
             }
         }
+        minimapCells[Math.floor(i/context.width)][i%context.width] = waiting ? holeColor : context.pixels[i];
         cell.dataset.cell = i;
         cell.onclick = () => place(i);
     });
@@ -179,7 +199,7 @@ function renderPieces(context) {
     });
     setupGameArrows(tray,buttons);
     highlight();
-    body.onkeydown = event => { if (event.key === 'Escape') select(null); };
+    body.onkeydown = event => { if (!event.defaultPrevented && event.key === 'Escape') select(null); };
     const trayNavigation = document.createElement('div');
     trayNavigation.className = 'toolbar-group';
     const previous = gameButton('前のピース',() => tray.scrollBy({left:-Math.max(70,tray.clientWidth-70)}));
@@ -192,7 +212,9 @@ function renderPieces(context) {
     }
     tray.onscroll = refreshNavigation;
     requestAnimationFrame(refreshNavigation);
-    body.append(window,count,tray,trayNavigation);
+    extras.replaceChildren(count,tray,trayNavigation);
+    tray.scrollLeft = oldTrayScroll;
+    minimap.repaint();
 }
 
 function pieceResult(context) {
@@ -211,7 +233,9 @@ imageGames.set('picture-pieces', {
         '下の置き場でピースを選び、盤面の紺色の部分を押します。ピースをドラッグして置くこともできます。',
         '正しい位置にはまったピースは固定されます。すべて置けばクリアです。',
     ],
-    useSourceImage:true,
+    howToNote:'盤面は最初に全体を表示します。ピンチや「＋」「−」で拡大・縮小でき、ミニマップで表示範囲を移動できます。',
+    useSourceImage:true, persistentBoard:true,
+    afterReset:context => requestAnimationFrame(() => context.boardViewport?.fit()),
     normalizeProblem(source) {
         if (!source || !isValidPuzzleData(source)) throw Error('画像のデータを読み直してください。');
         return normalizePuzzlePalette(source);
