@@ -23,7 +23,10 @@ async function playBoardPaintSound(enabled, { sound = 'pop', retryOnTouchEnd = f
         if (now - lastPaintSound < 0.12) return;
         lastPaintSound = now;
 
-        if (sound === 'paper' || sound === 'slash') {
+        if (sound === 'piece') {
+            playPaintTone(paintAudio, true, now);
+            playPaintNoise(paintAudio, sound, now);
+        } else if (sound === 'paper' || sound === 'slash') {
             playPaintNoise(paintAudio, sound, now);
         } else {
             playPaintTone(paintAudio, sound === 'wood', now);
@@ -52,8 +55,10 @@ function playPaintTone(audio, wood, now) {
 function playPaintNoise(audio, sound, now) {
     let buffer = paintNoiseBuffers.get(sound);
     if (!buffer) {
-        const paper = sound === 'paper';
-        const frames = Math.ceil(audio.sampleRate * (paper ? 0.035 : 0.075));
+        const piece = sound === 'piece';
+        const sharp = sound === 'paper' || piece;
+        const duration = piece ? 0.019 : sharp ? 0.035 : 0.075;
+        const frames = Math.ceil(audio.sampleRate * duration);
         buffer = audio.createBuffer(1, frames, audio.sampleRate);
         const samples = buffer.getChannelData(0);
         let fast = 0;
@@ -62,10 +67,10 @@ function playPaintNoise(audio, sound, now) {
             const phase = i / (frames - 1);
             const noise = Math.random() * 2 - 1;
             // A bright snap for paper, a softer band and longer envelope for pencil.
-            fast += (paper ? 0.75 : 0.33) * (noise - fast);
-            slow += (paper ? 0.22 : 0.06) * (noise - slow);
-            const fade = Math.sin(Math.PI * phase) * (paper ? (1 - phase) ** 5 : 1);
-            samples[i] = (fast - slow) * fade * (paper ? 0.43 : 0.19);
+            fast += (sharp ? 0.75 : 0.33) * (noise - fast);
+            slow += (sharp ? 0.22 : 0.06) * (noise - slow);
+            const fade = Math.sin(Math.PI * phase) * (sharp ? (1 - phase) ** 5 : 1);
+            samples[i] = (fast - slow) * fade * (sharp ? 0.43 : 0.19);
         }
         paintNoiseBuffers.set(sound, buffer);
     }
