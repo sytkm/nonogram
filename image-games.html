@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="styles/start.css">
     <link rel="stylesheet" href="styles/play.css">
     <link rel="stylesheet" href="styles/dialogs.css">
-    <link rel="stylesheet" href="styles/image-games.css?v=pieces-viewport">
+    <link rel="stylesheet" href="styles/image-games.css?v=pause-screen">
     <script defer src="js/puzzle/mosaic-share.js?v=next-puzzles"></script>
     <script defer src="js/puzzle/paint-by-number.js?v=next-puzzles"></script>
     <script defer src="js/board/board-palette.js"></script>
@@ -22,7 +22,7 @@
     <script defer src="js/games/picture-pieces.js?v=pieces-viewport"></script>
     <script defer src="js/games/color-stream.js?v=game-controls"></script>
     <script defer src="js/games/picture-memory.js?v=game-controls"></script>
-    <script defer src="js/games/page.js?v=pieces-viewport"></script>
+    <script defer src="js/games/page.js?v=pause-screen"></script>
 </head>
 <body class="image-games">
     <main class="extra-page">
@@ -42,7 +42,6 @@
                 <span class="game-menu-icon" aria-hidden="true"></span>メニュー
             </button>
         </div>
-        <p id="game-paused" hidden>一時停止中</p>
         <p id="game-message" role="status"></p>
         <p id="game-storage-note" role="status"></p>
         <div id="game-list"></div>
@@ -97,5 +96,11 @@
             <form method="dialog"><button class="action-link" autofocus>閉じる</button></form>
         </dialog>
     </main>
+    <section id="pause-message" role="status" hidden>
+        <div class="pause-copy">
+            <h2>一時停止中</h2>
+            <p>「再開」を押すと、続きから遊べます。</p>
+        </div>
+    </section>
 </body>
 </html>
