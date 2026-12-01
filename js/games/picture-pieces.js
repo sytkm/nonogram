@@ -95,6 +95,7 @@ function renderPieces(context) {
         state.placed[hole] = selected;
         state.selected = null;
         context.message('');
+        context.advanceClock(remaining === 1);
         context.update();
         if (remaining === 1) context.complete('クリア！', pieceResult(context));
         else body.querySelector('.piece-tray button')?.focus({preventScroll:true});
@@ -206,6 +207,10 @@ function pieceResult(context) {
 
 imageGames.set('picture-pieces', {
     name:'絵合わせ', guide:'下からピースを選び、紺色の部分にはめます。',
+    howTo:[
+        '下の置き場でピースを選び、盤面の紺色の部分を押します。ピースをドラッグして置くこともできます。',
+        '正しい位置にはまったピースは固定されます。すべて置けばクリアです。',
+    ],
     useSourceImage:true,
     normalizeProblem(source) {
         if (!source || !isValidPuzzleData(source)) throw Error('画像のデータを読み直してください。');
