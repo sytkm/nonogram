@@ -1,0 +1,125 @@
+{
+  "baseCommit": "b2c2790ef5de18537bb4b1b89ea6826989f6e86f",
+  "file": "AGENTS.md",
+  "claims": [
+    {
+      "line": 5,
+      "claim": "画像からノノグラムを作って遊べる静的Webアプリです。HTML・CSS・ブラウザ標準のJavaScriptを基本とし、画像処理はブラウザ内で行います。",
+      "category": "再記述",
+      "evidence": "index.html / js/image/",
+      "decision": "アプリ概要として残す。自動確認はブラウザ内処理の全経路を保証しない。"
+    },
+    {
+      "line": 6,
+      "claim": "ブラウザの標準機能と既存の処理を優先します。新しい依存関係やビルド工程が必要な場合は、理由を説明します。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "依存追加が必要かの判断と説明責任。"
+    },
+    {
+      "line": 7,
+      "claim": "公開リポジトリには、認証情報、個人の画像やデータ、公開利用を確認できない素材を含めません。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "素材の権利や秘密の内容は構文検査では判断できない。"
+    },
+    {
+      "line": 11,
+      "claim": "新しい遊び方やページを追加・移行する場合、または複数の遊び方が使う操作・保存・共有を変更する場合は、着手前に [パズル画面の追加・移行の共通仕様](docs/puzzle-page-standards.md) を読み、該当する条件と品質5項目の確認結果をPRに記録します。遊び方を追加する場合は、個別仕様書の確定済みの内容に沿って実装します。",
+      "category": "判断",
+      "evidence": "docs/puzzle-page-standards.md",
+      "decision": "仕様の適用範囲とレビュー記録の判断。"
+    },
+    {
+      "line": 12,
+      "claim": "依頼された範囲で変更し、サンプル、画像読み込み、共有リンク、通常・分割盤面など、変更の影響を受ける既存の使い方を確認します。",
+      "category": "判断",
+      "evidence": "tests/*.test.cjs",
+      "decision": "変更の影響範囲を選ぶ判断。全テストが実利用を代替しない。"
+    },
+    {
+      "line": 13,
+      "claim": "変更後はリポジトリのルートで `node --test tests/*.test.cjs` を実行します。追加のパッケージは不要です。",
+      "category": "機械検証",
+      "evidence": ".github/workflows/test.yml",
+      "decision": "CIが標準テストを実行済み。ローカルで実行する案内は保持。"
+    },
+    {
+      "line": 14,
+      "claim": "画面や操作を変えたら、ブラウザで該当する使い方を試します。配置や入力方法に影響する変更では、PCとスマホ幅で確認します。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "ブラウザ・PC・スマホ幅の確認。今回の追加チェックでは代替しない。"
+    },
+    {
+      "line": 18,
+      "claim": "まとまった改善はIssueで追跡し、関連するIssueをPRから参照します。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "Issueにする粒度と関連の判断。"
+    },
+    {
+      "line": 19,
+      "claim": "PRは、何が変わり、どう確認するかを一度に把握できる大きさにします。独立して確認できる機能や、確認方法が異なる変更は別PRにします。分割した各PRでアプリが動作することを確かめます。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "PR分割と独立したレビューの判断。"
+    },
+    {
+      "line": 20,
+      "claim": "コミットとPRは日本語を基本とし、PRには変更内容と確認結果を書きます。画面や操作の変更には試せる手順やプレビューを添えます。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "日本語と、結果・試し方を伝える判断。"
+    },
+    {
+      "line": 21,
+      "claim": "本番は `master` から GitHub Pages に公開されます。公開の依頼があったら、対象PRを取り込み、公開サイトに反映されたことを確認します。",
+      "category": "判断",
+      "evidence": ".github/workflows/",
+      "decision": "公開元は再記述だが、公開依頼と配信確認は運用判断。両者を保持。"
+    },
+    {
+      "line": 22,
+      "claim": "継続して開発を進める依頼では、承認済みPRのマージ・公開確認後、優先度と依存関係に沿って次のIssueの実装・検証・PR作成まで進めます。マージ・公開完了の報告と、次のPRの確認依頼は同じ最終返信にまとめ、完了報告だけで会話を区切らないでください。途中経過は必要に応じて伝えます。次の作業が承認待ち・情報不足などで進められない場合は、その理由を明記します。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "継続作業と完了報告の方針。今回の依頼はマージ・公開しない。"
+    },
+    {
+      "line": 23,
+      "claim": "この報告方法は、未承認PRのマージや公開を許可するものではありません。次のPRはユーザーの確認を待ちます。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "未承認PRの境界。自動マージの許可へ読み替えない。"
+    },
+    {
+      "line": 27,
+      "claim": "[Anthropicのフロントエンドデザイン考察](https://claude.com/resources/articles/improving-frontend-design-through-skills)、[GOV.UKのデザイン原則](https://www.gov.uk/guidance/government-design-principles)、[NN/gのユーザビリティ原則](https://www.nngroup.com/articles/ten-usability-heuristics/)を参考に、利用者がその画面で最初にしたい操作と、このアプリならではの表現を一つずつ決める。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "デザインの目的と参考資料の選択。"
+    },
+    {
+      "line": 28,
+      "claim": "共通デザインは [DESIGN.md](DESIGN.md) を参照する。見出し、線、ボタンの状態は画面間で揃え、数字やマスはノノグラムに固有の要素として扱う。装飾用のカード、グラデーション、影、バッジ、重複する見出しは、区切りや操作を伝える役割があるときだけ使う。",
+      "category": "判断",
+      "evidence": "DESIGN.md",
+      "decision": "装飾の役割と画面間の一貫性の判断。"
+    },
+    {
+      "line": 29,
+      "claim": "実際のパズルの配色を保持する。数字、細い罫線、塗り、斜線、チェック、フォーカスの違いを読み取れるか確認する。PC・スマホ幅で、開始・入力・完了まで実際に操作して確かめる。外部の書体や素材を追加する場合は必要性と利用条件を確認する。",
+      "category": "判断",
+      "evidence": "tests/board-cell.test.cjs",
+      "decision": "配色の意図と視認性、素材の利用条件。テストは一部の振る舞いのみ。"
+    },
+    {
+      "line": 30,
+      "claim": "共通デザインを変更するときは、ホーム、画像変換プレビュー、通常盤面、分割一覧・区画、クリア表示をすべて確認して適用漏れを防ぐ。設定、遊び方、最初からやり直す確認、準備中の表示など、モーダルにも同じ配色・罫線・余白・操作状態を適用し、PCとスマホ幅で開閉まで確認する。",
+      "category": "判断",
+      "evidence": null,
+      "decision": "全ページ・モーダル・幅別の実利用確認。"
+    }
+  ]
+}

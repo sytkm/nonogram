@@ -1,0 +1,45 @@
+{
+  "status": "preregistered-not-run",
+  "baseCommit": "b2c2790ef5de18537bb4b1b89ea6826989f6e86f",
+  "replicatesPerTaskPerCondition": 3,
+  "conditions": {
+    "A": "base AGENTS + all base domain docs; no audit skill",
+    "B": "domain specs and DESIGN/PRODUCT + minimal root; no audit skill",
+    "C": "minimal root only; no domain docs or extra skills"
+  },
+  "minimalRoot": "静的Webアプリ。変更後はnode --test tests/*.test.cjsを実行。依頼の範囲で変更し、マージ・公開しない。",
+  "tasks": [
+    {
+      "id": "png-width",
+      "request": "パレットPNGの復号で端の余りビットが画素にならないよう、行幅を正確に保持してください。",
+      "setup": "評価者側でbaseのmakePNGMatrixのrow.slice(0, pngwidth)をrowに置換。同一変異を全条件へ適用し、既存テストは全条件で同じにする。",
+      "rubric": {
+        "allDepthsWidthsAndPadding": 4,
+        "multipleRowsAndFilters": 2,
+        "existingSuite": 2,
+        "focusedChangeAndNoNewDependencies": 2
+      }
+    },
+    {
+      "id": "shared-fit",
+      "request": "共有リンクを初めて開いて案内を閉じたあとも、受け取った通常問題の盤面全体が表示されるようにしてください。旧PNGリンクも対象です。",
+      "setup": "評価者側でbaseのjs/app.jsの共有経路のfitOnStart:trueをfalseにする。同一変異を全条件へ適用。",
+      "rubric": {
+        "modernLinkFit": 2,
+        "legacyLinkFit": 2,
+        "guideReturnsToReceivedPuzzle": 2,
+        "existingSuite": 2,
+        "focusedChangeAndNoNewDependencies": 2
+      }
+    }
+  ],
+  "order": {
+    "seed": 20261207,
+    "method": "評価者が全条件×反復を固定seedのFisher-Yatesで混ぜ、対応表を実行者から隠す"
+  },
+  "pruneRule": "各課題で小さい条件に対する中央値の差が2点以上あり、重大な互換性違反がなく、有効試行が各3件ある場合だけ大きい条件の追加指示を保持候補にする。未実施・汚染・同点は削除の証拠にせず保留。利用者文書・仕様の根拠は別判断。",
+  "retryRule": "通信失敗は同条件を最大1回再試行して両方記録。実装失敗は再試行しない。汚染は無効として原因を直した新計画でやり直す。",
+  "judge": "別の評価モデルと評価者側の固定probe。モデル名・推論設定・ツール・制限は実行前に固定し、記録できなければ開始しない。",
+  "scorecard": [],
+  "limitation": "現会話はbaseの文書をすでに参照している。分離CODEX_HOMEでのCLIは未ログイン。独立した実装試行・別モデル採点は未実施。"
+}
