@@ -1,0 +1,4 @@
+interface:
+  display_name: "Agent instruction audit"
+  short_description: "Audit repository guidance and replace verifiable rules with checks"
+  default_prompt: "Use $agent-text-audit to audit this repository's instructions and safely automate verifiable requirements."

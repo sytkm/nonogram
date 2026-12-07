@@ -1,0 +1,86 @@
+{
+  "baseCommit": "b2c2790ef5de18537bb4b1b89ea6826989f6e86f",
+  "scope": "Git追跡のMarkdown・ルール。global指示・外部skill・ライセンス本文は対象外。baseにrepo skill、Cursor規則はなし。",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "bytes": 4505,
+      "sha256": "53a3f6c4400b9ab5eefb37870f344fc4fc23168842f7628d475850ed15d63ec1"
+    },
+    {
+      "path": "DESIGN.md",
+      "bytes": 2000,
+      "sha256": "0ce1aac5255c8f51afeda6db0e374764bcb9bf1d009cd3755463336ac4ae896f"
+    },
+    {
+      "path": "PRODUCT.md",
+      "bytes": 1178,
+      "sha256": "f2a65905b1043e6ac2c4ae5dfaea2f012d006e785b0d457e7b25c2fe3eb0c237"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7246,
+      "sha256": "8172cf9ebdf8c1aeb834e8e17b2ff0cbc83bdda250095d654b377b50cd7221dd"
+    },
+    {
+      "path": "docs/before-ai-and-refactoring.md",
+      "bytes": 5128,
+      "sha256": "a15621e379e309f30ec5a939b14a52cce38ded2da5e8df9624f1643aeebba392"
+    },
+    {
+      "path": "docs/code-organization.md",
+      "bytes": 4483,
+      "sha256": "7f954fbe3e65f7c61fa9548635a646963160bf43a5afc408e418d919e7689d68"
+    },
+    {
+      "path": "docs/hint-time-penalties.md",
+      "bytes": 6367,
+      "sha256": "ea6241863ea76f2504ac0537c125f04da3d89fc178f28cd098972ff9ad23e7dd"
+    },
+    {
+      "path": "docs/mosaic-size-comparison.md",
+      "bytes": 4084,
+      "sha256": "014bb5725fec4ecc5e9d0a4cd624cc1f4c2ad3370eac9627b51c9fc28be4426a"
+    },
+    {
+      "path": "docs/puzzle-page-standards.md",
+      "bytes": 15448,
+      "sha256": "85481dc36f3cb1cf5811266891c1245c2206b81b05e8a18162758d1c21593818"
+    },
+    {
+      "path": "docs/puzzle-quality-review.md",
+      "bytes": 4559,
+      "sha256": "73117e29814107cb22eebb85db92a1c16bb88c020069e63626bdc6f2c955021f"
+    },
+    {
+      "path": "docs/puzzles/color-stream.md",
+      "bytes": 4844,
+      "sha256": "f23b1c4c4b064d9fff78125781efd830af38ae0d76467461a53faa4497efb3b3"
+    },
+    {
+      "path": "docs/puzzles/paint-by-number.md",
+      "bytes": 7833,
+      "sha256": "6241c75538f6f2d7b6e27bfdebc0f58512cc3caebc370f79d8c5447dcdd2a964"
+    },
+    {
+      "path": "docs/puzzles/picture-memory.md",
+      "bytes": 3778,
+      "sha256": "7bb4260b0d6385eae5c84db436820315e21845f02dabef8248b0d303b6f53194"
+    },
+    {
+      "path": "docs/puzzles/picture-pieces.md",
+      "bytes": 4837,
+      "sha256": "3ba304903ed4805816d3bb428b4a103d5801aa08de2e77f69184b4b80e193881"
+    },
+    {
+      "path": "docs/puzzles/pixel-jewel.md",
+      "bytes": 8078,
+      "sha256": "d4a4a1e65e410a4a184af1fdb647d47e4c698f845cf3c74dce17353e7e07930f"
+    },
+    {
+      "path": "todo.md",
+      "bytes": 1773,
+      "sha256": "e7016b854f8ba6bea4bcda99f2a98793d545e2f5779636cd9e2746490f40dbf5"
+    }
+  ]
+}
