@@ -128,3 +128,13 @@ test('旧20枠版の共有データを現行版の問題として扱わない', 
     assert.throws(() => api.buildGameProblem(api.game,original.problem,{board:original.initialBoard,slots:20}),
         /置き場の枠数が不正/);
 });
+
+test('斜めにつながる領域をまとめ、同じ大きさの領域は盤面での出現順を保つ', () => {
+    const image = api.sampleImage(['1231','2142','3413','4324']);
+    const data = api.buildGameProblem(api.game,image);
+    const groups = api.jewelColorRegions(data.target,4,4);
+    assert.deepEqual(Array.from(groups,group => Array.from(group.regions,r => [...r.cells])),[
+        [[0,5,10],[3]], [[1,4],[7],[14]], [[8,13],[2],[11]], [[6,9,12],[15]],
+    ]);
+    assert.deepEqual([...data.initialBoard],[2,3,4,2, 3,2,1,3, 4,1,2,4, 1,4,3,1]);
+});
