@@ -143,3 +143,20 @@ test('背景を塗るまではクリアせず、白が既にある問題では�
     assert.deepEqual(plain(context.paintColorProgress(puzzle, cells)), [0, 0, 0]);
     assert.deepEqual(plain(context.normalizePaintPuzzle(puzzle)), plain(puzzle));
 });
+
+test('使用した17番号以上でも、同じRGBと白い背景をまとめて16色なら開始できる', () => {
+    const palette = Array.from({ length: 15 }, (_, n) => [n, 0, 0]);
+    palette.push([255, 255, 255], [0, 0, 0], [0, 1, 0]);
+    const blank = palette.length;
+    const row = Array.from({ length: 17 }, (_, n) => n);
+    const puzzle = { matrix: [row, Array(17).fill(blank)], palette, blank };
+    assert.equal(context.paintPuzzleProblem(puzzle), '');
+    const normalized = context.normalizePaintPuzzle(puzzle);
+    assert.deepEqual(plain(normalized.matrix), [
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1],
+        Array(17).fill(16),
+    ]);
+    puzzle.matrix[1][16] = 17;
+    assert.match(context.paintPuzzleProblem(puzzle), /16色/);
+    assert.throws(() => context.normalizePaintPuzzle(puzzle), /16色/);
+});
