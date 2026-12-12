@@ -20,7 +20,7 @@ async function setupImageGamePage() {
         } catch { return null; }
     }
     const save = record => localStorage.setItem(gameKey(id),JSON.stringify(record));
-    const errorMessage = '保存された問題や共有リンクを開けませんでした。サンプルか元の画像から開き直してください。';
+    const errorMessage = '問題を開けませんでした。サンプルを選ぶか、ホームで元の画像を選び直してください。';
 
     function listEntry(name, sample, resume) {
         const section = document.createElement('section');
@@ -29,7 +29,7 @@ async function setupImageGamePage() {
         title.textContent = name;
         const controls = document.createElement('div');
         controls.className = 'toolbar-group';
-        for (const [href,label] of [[sample,'サンプルで遊ぶ'],[resume,'続きから']]) {
+        for (const [href,label] of [[sample,'サンプルで遊ぶ'],[resume,'続きから遊ぶ']]) {
             if (!href) continue;
             const link = document.createElement('a');
             link.className = 'action-link';
@@ -117,7 +117,7 @@ async function setupImageGamePage() {
                             const current = read(id);
                             if (current?.recordId !== expectedId || current?.revision !== expectedRevision) {
                                 saving = false;
-                                byId('game-storage-note').textContent = '別の画面で保存が更新されたため、この画面からの保存を停止しました。';
+                                byId('game-storage-note').textContent = '別の画面でゲームが保存されました。この画面の進み具合は保存されません。';
                             } else {
                                 const revision = String(Date.now()) + '-' + Math.random();
                                 save({version:1,recordId:ownRecord,revision,problem:data.problem,
@@ -127,7 +127,7 @@ async function setupImageGamePage() {
                             }
                         } catch {
                             saving = false;
-                            byId('game-storage-note').textContent = '保存できませんでした。このページで遊び続けられます。';
+                            byId('game-storage-note').textContent = '進み具合を保存できませんでした。このまま遊べますが、ページを閉じると今回の進み具合が失われる場合があります。';
                         }
                     }
                     if (render) renderGame();
