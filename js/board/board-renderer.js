@@ -29,10 +29,15 @@ function createBoardRenderer({ canvas, viewport, clueOverlay, board, rowClues, c
     const majorRule = sheetColors.getPropertyValue('--puzzle-major-rule').trim();
     const minorRule = sheetColors.getPropertyValue('--puzzle-rule').trim();
 
+    let paintedNumbers;
+
     function drawBoard(force, { cellSize, showSymbols, conflicts, highlightedHint }) {
         const size = boardResolution(widthInCells * cellSize, heightInCells * cellSize,
             window.devicePixelRatio || 1);
-        if (!force && canvas.width === size.width && canvas.height === size.height) {
+        // 解像度が上限に達した塗り絵は、番号の表示条件も同じなら拡大時に描き直さない。
+        const showNumbers = cellSize >= 6;
+        if (!force && (!numberAt || paintedNumbers === showNumbers) &&
+            canvas.width === size.width && canvas.height === size.height) {
             return;
         }
         if (canvas.width !== size.width || canvas.height !== size.height) {
@@ -40,6 +45,7 @@ function createBoardRenderer({ canvas, viewport, clueOverlay, board, rowClues, c
             canvas.height = size.height;
         }
 
+        paintedNumbers = showNumbers;
         context.fillStyle = cluePaper;
         context.fillRect(0, 0, canvas.width, canvas.height);
         const fontSize = Math.max(1, Math.floor(Math.min(

@@ -52,7 +52,7 @@ function setupBoard({
         shouldStickClues: () => boardSetting('stickClues', board),
         beforeResize() { stopStroke(); feedback.clear(); },
         redraw() {
-            renderBoard(true);
+            renderBoard(!paintByNumber);
             positionHintMarker();
             positionKeyboardCell();
         },

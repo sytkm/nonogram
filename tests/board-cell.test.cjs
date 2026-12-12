@@ -126,3 +126,25 @@ test('行・列のヒントは色番号0を残し、空白と斜線で同じ色�
     assert.equal(context.checkNumber(rows, [[0, -1, 0, 1, 2, 1], [2, 2, 2, 2, 2, 2]], 2), true);
     assert.equal(context.checkNumber(rows, [[0, 0, 2, 1, 2, 1], [2, 2, 2, 2, 2, 2]], 2), false);
 });
+
+test('塗り絵の拡大で解像度が同じときだけ再描画を省き、初回と強制描画は行う', () => {
+    let draws = 0;
+    const drawing = {fillRect() {}, fillText() { draws++; }};
+    const canvas = {width:2896,height:2896,getContext:()=>drawing};
+    const ctx = vm.createContext({window:{devicePixelRatio:1},
+        getComputedStyle:()=>({getPropertyValue:()=>''})});
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../js/board/board-renderer.js'),'utf8'),ctx);
+    const lines = Array.from({length:200},()=>[]);
+    const renderer = ctx.createBoardRenderer({canvas,clueOverlay:canvas,
+        board:{cells:[[0]]},rowClues:[lines,0],columnClues:[lines,0],
+        blank:0,fixedSlashes:new Set(),numberAt:()=>1});
+    renderer.drawBoard(false,{cellSize:40});
+    assert.equal(draws,1);
+    renderer.drawBoard(false,{cellSize:50});
+    assert.equal(draws,1);
+    renderer.drawBoard(true,{cellSize:50});
+    assert.equal(draws,2);
+    renderer.drawBoard(false,{cellSize:10});
+    assert.equal(draws,3);
+    assert.equal(canvas.width,2000);
+});
