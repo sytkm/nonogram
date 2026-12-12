@@ -89,7 +89,8 @@ function prepareStream(pixels,width,height,options) {
         state = move.next;
     }
     if (state.board.some(Boolean)) throw Error('この問題には最後まで解ける手順がありません。');
-    return {rays,queues,walkthrough};
+    // 待機枠と履歴も、消去前の盤面にあった色で検査する。
+    return {rays,queues,walkthrough,shotColors:colors};
 }
 
 function validStreamShot(shot,colors,length) {
@@ -102,7 +103,7 @@ function validStreamState(data,state) {
         Array.isArray(snapshot.head) && snapshot.head.length === streamLanes &&
         snapshot.head.every((count,i) => Number.isInteger(count) && count >= 0 && count <= data.queues[i].length) &&
         Array.isArray(snapshot.waiting) && snapshot.waiting.length === streamSlots &&
-        snapshot.waiting.every(shot => shot === null || validStreamShot(shot,new Set(data.pixels.filter(Boolean)),data.pixels.length));
+        snapshot.waiting.every(shot => shot === null || validStreamShot(shot,data.shotColors,data.pixels.length));
     return valid(state) && Array.isArray(state.history) && state.history.length <= 30 && state.history.every(valid);
 }
 
