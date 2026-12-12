@@ -119,7 +119,7 @@ function writeProgress() {
         const previous = dailyDate ? readDailyProgress(dailyDate) : readProgress(storageKey);
         if (previous && previous.id !== expectedId) {
             document.getElementById('progress-warning').textContent =
-                '別の画面で保存したゲームを保持しています。この画面の進み具合は保存されません。';
+                '別の画面でゲームが保存されました。この画面の進み具合は保存されません。';
             return false;
         }
         if (dailyDate) {
@@ -144,7 +144,7 @@ function writeProgress() {
         return true;
     } catch {
         document.getElementById('progress-warning').textContent =
-            '進み具合を保存できませんでした。遊び続けられますが、ページを閉じると今回の進み具合が失われる場合があります。';
+            '進み具合を保存できませんでした。このまま遊べますが、ページを閉じると今回の進み具合が失われる場合があります。';
         return false;
     }
 }
@@ -184,7 +184,7 @@ function setupPlayHome() {
     function confirmLeave(result) {
         const conflict = result === 'conflict';
         message.textContent = conflict
-            ? '別の問題が保存されています。この問題を保存すると、前の保存は上書きされます。'
+            ? 'この問題を保存すると、前の問題の進み具合が失われます。'
             : 'この問題を保存できませんでした。続けて遊ぶか、共有リンクを控えてからホームに戻ってください。';
         save.hidden = !conflict;
         dialog.returnValue = '';
