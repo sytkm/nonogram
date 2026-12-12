@@ -123,3 +123,10 @@ test('ドラッグは直接触れた同形のピースを優先し、近接候�
     assert.equal(drop(5),-1, '配置済みの領域は候補にしない');
     assert.equal(drop(15),2);
 });
+
+test('36マスで探索を区切っても未所属の先頭マスから分割し、空白は飛ばす', () => {
+    const row = '0' + '1'.repeat(72) + '0'.repeat(6) + '2'.repeat(20);
+    const {pieces} = api.buildGameProblem(api.game,api.sampleImage([row]));
+    const range = (start,length) => Array.from({length},(_,i) => start+i);
+    assert.deepEqual(Array.from(pieces,cells => [...cells]),[range(1,36),range(37,36),range(79,20)]);
+});

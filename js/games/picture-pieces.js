@@ -23,13 +23,14 @@ function pictureNeighbors(index,pixels,width,height) {
 }
 
 function splitPicture(pixels, width, height) {
-    const pending = new Set(pixels.flatMap((color,i) => color ? [i] : []));
     const groups = [];
     const owner = Array(pixels.length).fill(-1);
-    while (pending.size) {
-        const start = pending.values().next().value;
-        const cells = connectedCells(start,width,height,i => pending.has(i) && pixels[i] === pixels[start],false,36);
-        cells.forEach(i => { pending.delete(i); owner[i] = groups.length; });
+    // 36マスで探索を区切るため、実際に採用したマスだけに所属先を記録する。
+    for (let start = 0; start < pixels.length; start++) {
+        const color = pixels[start];
+        if (!color || owner[start] !== -1) continue;
+        const cells = connectedCells(start,width,height,i => owner[i] === -1 && pixels[i] === color,false,36);
+        cells.forEach(i => { owner[i] = groups.length; });
         groups.push(cells);
     }
     function join(from,to) {

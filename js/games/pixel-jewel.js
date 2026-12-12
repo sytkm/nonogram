@@ -130,13 +130,13 @@ function jewelGreedySolves(data, board) {
 }
 
 function jewelColorRegions(target,width,height) {
-    const remaining = new Set(target.keys());
+    const visited = new Uint8Array(target.length);
     const colors = new Map();
-    while (remaining.size) {
-        const start = remaining.values().next().value;
+    for (let start = 0; start < target.length; start++) {
+        if (visited[start]) continue;
         const color = target[start];
-        const cells = connectedCells(start,width,height,i => remaining.has(i) && target[i] === color,true);
-        cells.forEach(i => remaining.delete(i));
+        const cells = connectedCells(start,width,height,i => !visited[i] && target[i] === color,true);
+        cells.forEach(i => { visited[i] = 1; });
         if (!colors.has(color)) colors.set(color,{count:0,regions:[]});
         const group = colors.get(color);
         group.count += cells.length;
