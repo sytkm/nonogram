@@ -128,7 +128,7 @@ function renderMemory(context) {
     };
     actions.append(gameButton('答え合わせ',() => {
         const differences = memoryDifference(context.pixels,state.painted);
-        if (differences) context.message('異なるマスが '+differences+' 個あります。直してもう一度試せます。');
+        if (differences) context.message('見本と違うマスは'+differences+'個です。直してもう一度「答え合わせ」を押してください。');
         else finish(true);
     }));
     if (state.views < 2) actions.append(gameButton('見本をもう一度',() => showMemory(context)));
@@ -143,8 +143,10 @@ imageGames.set('picture-memory',{
     colors:4,
     howTo:[
         '表示時間を選んで「見本を見る」を押し、色と位置を覚えます。',
-        '見本が隠れたら、パレットから色を選んで同じ絵を描きます。見本はもう一度だけ見直せます。',
-        '「答え合わせ」で違うマスの数を調べられます。色と位置がすべて一致するとクリアです。',
+        '見本が隠れたら、パレットで色を選んでマスを塗ります。「消しゴム」で塗りを消せます。',
+        '「見本をもう一度」で、1回だけ見直せます。',
+        '「答え合わせ」を押すと、見本と違うマスの数が分かります。すべて一致するとクリアです。',
+        '「答えを見て終了」を選ぶと、クリアせずに見本と自分の絵を見比べられます。',
     ],
     // 傘の自作サンプル。
     sample:() => sampleImage([
