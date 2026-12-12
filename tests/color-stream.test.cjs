@@ -46,3 +46,27 @@ test('10×10のサンプルで赤が待機枠に戻り、再投入してクリ�
     for (const action of data.walkthrough.slice(1)) state = api.streamMove(data,state,...action).next;
     assert.ok(state.board.every(color => !color));
 });
+
+test('現在と30手分の履歴の待機枠は、消えた色も含めて元の盤面にある色だけを許す', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample(),api.game.sampleOptions());
+    const state = api.game.initial(data);
+    const shot = {color:1, ammo:1};
+    state.waiting[0] = shot;
+    state.board.fill(0);
+    state.history = Array.from({length:30},() => ({
+        board:data.pixels.slice(), head:[0,0,0,0], waiting:[null,null,null,null,shot],
+    }));
+    assert.equal(api.game.valid(data,state),true);
+    const last = state.history.at(-1).waiting;
+    for (const invalid of [{color:0,ammo:1},{color:4,ammo:1},{color:1,ammo:0},{color:1,ammo:101}]) {
+        last[4] = invalid;
+        assert.equal(api.game.valid(data,state),false);
+        last[4] = shot;
+        state.waiting[0] = invalid;
+        assert.equal(api.game.valid(data,state),false);
+        state.waiting[0] = shot;
+    }
+    state.history.push(state.history[0]);
+    assert.equal(api.game.valid(data,state),false);
+    assert.deepEqual(Object.keys(api.game.options(data)),['queues','walkthrough']);
+});
