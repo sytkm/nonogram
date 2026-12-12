@@ -566,10 +566,11 @@ function pieceResult(context) {
 imageGames.set('picture-pieces', {
     name:'絵合わせ', placementSound:true,
     howTo:[
-        '下の置き場でピースを選び、盤面の紺色の部分を押します。ピースをドラッグして置くこともできます。',
-        '正しい位置にはまったピースは固定されます。すべて置けばクリアです。',
+        '下の置き場でピースを選び、盤面の紺色の部分を押します。',
+        'ドラッグでも置けます。指で動かすときは、画面に見えているピースを紺色の部分に重ねて離します。',
+        '正しい位置にはまったピースは動かせません。すべてのピースをはめるとクリアです。',
     ],
-    howToNote:'盤面は最初に全体を表示します。ピンチや「＋」「−」で拡大・縮小でき、ミニマップで表示範囲を移動できます。',
+    howToNote:'はじめは盤面全体が見える大きさで表示されます。ピンチや「＋」「−」で拡大・縮小でき、ミニマップで表示範囲を移動できます。',
     useSourceImage:true, persistentBoard:true,
     cleanup:context => context.pieceView?.cancel(),
     afterReset:context => requestAnimationFrame(() => context.boardViewport?.fit()),
