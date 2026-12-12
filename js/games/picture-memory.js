@@ -175,5 +175,7 @@ imageGames.set('picture-memory',{
     },
     cleanup:clearMemoryTimer,
     render:renderMemory,
+    savedStatus:state => state.ended === 'answer' ? '答えを見て終了' :
+        state.ended === 'clear' ? 'クリア済み' : '未クリア',
     result:context => context.state.ended ? [context.state.ended === 'clear' ? 'クリア！' : '答えと入力した絵',memoryResult(context)] : null,
 });

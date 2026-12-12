@@ -79,7 +79,8 @@ async function setupImageGamePage() {
             let data = fromSave ? previous.data : buildGameProblem(game, record.problem, record.options);
             if (!fromSave && previous) {
                 const {width, height} = previous.data;
-                const status = previous.record.clock?.finished ? 'クリア済み' : '未クリア';
+                const status = game.savedStatus?.(previous.record.state) ??
+                    (previous.record.clock?.finished ? 'クリア済み' : '未クリア');
                 const choice = await chooseSavedGame(game.name + ' · ' + width + '×' + height + 'マス · ' + status);
                 if (choice === 'resume') {
                     fromSave = true;

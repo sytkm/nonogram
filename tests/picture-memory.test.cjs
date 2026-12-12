@@ -23,3 +23,9 @@ test('10×10のサンプルは2色と空白で構成する', () => {
     assert.equal(data.colorCount,2);
     assert.ok(data.pixels.includes(0));
 });
+
+test('保存の案内で答えを見て終了した回とクリアした回を区別する', () => {
+    assert.equal(api.game.savedStatus({ended:null}), '未クリア');
+    assert.equal(api.game.savedStatus({ended:'answer'}), '答えを見て終了');
+    assert.equal(api.game.savedStatus({ended:'clear'}), 'クリア済み');
+});
