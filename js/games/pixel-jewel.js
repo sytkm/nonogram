@@ -238,7 +238,6 @@ function renderJewels(context) {
         grid.classList.add('jewel-grid');
         const viewport = document.createElement('div');
         viewport.className = 'extra-board-window jewel-board-window';
-        viewport.append(grid);
         const tray = document.createElement('div');
         tray.className = 'extra-tray jewel-tray';
         tray.setAttribute('role','group');
@@ -256,6 +255,8 @@ function renderJewels(context) {
         const palette = [...context.problem.palette,[255,255,255]];
         const {minimap} = setupImageGameViewport(context,{grid, viewport, minimapCells, palette,
             compact: size => grid.classList.toggle('jewel-overview',size < 10)});
+        // 初期倍率と全体表示の計算中に全マスのレイアウトを繰り返さない。
+        viewport.append(grid);
         context.body.append(tray);
         return context.jewelView = {cells,buttons,values:new Map(),minimap,minimapCells};
     }
