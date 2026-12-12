@@ -1,3 +1,7 @@
+# 開発初期のメモ
+
+以下は開発当初の検討内容です。現在の対応状況は [GitHub Issues](https://github.com/sytkm/nonogram/issues) で確認できます。
+
 ## やること
 - 画像の取り込み
     - file APIで終わらせたい
