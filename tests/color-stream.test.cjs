@@ -70,3 +70,13 @@ test('現在と30手分の履歴の待機枠は、消えた色も含めて元の
     assert.equal(api.game.valid(data,state),false);
     assert.deepEqual(Object.keys(api.game.options(data)),['queues','walkthrough']);
 });
+
+test('復元時はブロックが残る場合だけ終了状態を解除する', () => {
+    let count = 0;
+    const context = {state:{board:[0,0]},clearResult(){count++;}};
+    api.game.restore(context);
+    assert.equal(count,0);
+    context.state.board[1] = 1;
+    api.game.restore(context);
+    assert.equal(count,1);
+});

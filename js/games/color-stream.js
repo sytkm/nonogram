@@ -282,6 +282,10 @@ imageGames.set('color-stream',{
     initial:context => ({...initialStream(context),history:[]}),
     options:context => ({queues:context.queues,walkthrough:context.walkthrough}),
     valid:validStreamState,
+    restore(context) {
+        // 旧版でクリアを取り消した保存には、終了済みの時計が残っている。
+        if (context.state.board.some(Boolean)) context.clearResult();
+    },
     render:renderStream,
     result:context => context.state.board.some(Boolean) ? null : ['クリア！',[gamePicture(context)]],
 });
