@@ -160,3 +160,14 @@ test('使用した17番号以上でも、同じRGBと白い背景をまとめて
     assert.match(context.paintPuzzleProblem(puzzle), /16色/);
     assert.throws(() => context.normalizePaintPuzzle(puzzle), /16色/);
 });
+
+test('総マス数が4万を超えても塗り絵の調整方法を案内し、不正な盤面は拒否する', () => {
+    const palette = [[255,255,255],[1,2,3]];
+    for (const [width,height] of [[201,200],[200,201],[201,1]]) {
+        const puzzle = {matrix:Array.from({length:height},()=>Array(width).fill(1)),palette,blank:0};
+        assert.match(context.paintPuzzleProblem(puzzle),/200マス.*色とマス数/);
+        assert.throws(()=>context.normalizePaintPuzzle(puzzle),/200マス/);
+    }
+    assert.equal(context.paintPuzzleProblem({matrix:Array(200).fill(Array(200).fill(1)),palette,blank:0}),'');
+    assert.match(context.paintPuzzleProblem({matrix:[[1],[1,1]],palette,blank:0}),/読み直し/);
+});

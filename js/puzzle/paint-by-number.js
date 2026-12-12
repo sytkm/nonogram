@@ -8,10 +8,12 @@ function usedPaletteIndices(matrix) {
 }
 
 function inspectPaintPuzzle(puzzle) {
-    if (!puzzle || !isValidSharedPuzzle(puzzle, false)) return { problem: '画像のデータを読み直してください。' };
-    if (puzzle.matrix.length > 200 || puzzle.matrix[0].length > 200) {
+    // 共有形式の総マス数制限より先に、プレビューで調整できる寸法を案内する。
+    const matrix = puzzle?.matrix;
+    if (Array.isArray(matrix) && Array.isArray(matrix[0]) && (matrix.length > 200 || matrix[0].length > 200)) {
         return { problem: '塗り絵は最長辺200マスまでです。「色とマス数」でマス数を減らしてください。' };
     }
+    if (!puzzle || !isValidSharedPuzzle(puzzle, false)) return { problem: '画像のデータを読み直してください。' };
     // 番号が多いときだけ、白い背景と同じ色や重複したRGBをまとめて数える。
     const used = usedPaletteIndices(puzzle.matrix);
     if (used.size > 16) {
