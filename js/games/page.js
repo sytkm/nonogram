@@ -137,6 +137,7 @@ async function setupImageGamePage() {
                     else if (context.active) playClock.start();
                 },
                 clearResult() {
+                    playClock.undoFinish(context.active);
                     resultButton.hidden = true;
                 },
                 complete(title, content, open = true) {

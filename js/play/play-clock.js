@@ -70,6 +70,11 @@ function createPlayClock(now = () => performance.now(), state = {}) {
             started = false;
             finished = false;
         },
+        undoFinish(active) {
+            if (!finished) return;
+            finished = false;
+            if (active) start();
+        },
         finish() {
             suspend();
             finished = true;

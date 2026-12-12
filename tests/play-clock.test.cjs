@@ -157,3 +157,25 @@ test('未開始の時計はresumeで開始せず、再開済みと完成済み�
     now = 20_000;
     assert.equal(restored.elapsed(), 2000);
 });
+
+test('クリアを取り消すと終了画面で過ごした時間を除いて再計測できる', () => {
+    let now = 0;
+    const clock = context.createPlayClock(() => now);
+    clock.undoFinish(true);
+    assert.equal(clock.snapshot().started,false);
+    clock.start();
+    now = 1200;
+    clock.finish();
+    now = 5200;
+    clock.undoFinish(true);
+    now = 6000;
+    assert.equal(clock.elapsed(),2000);
+    clock.finish();
+    const saved = context.createPlayClock(() => now,clock.snapshot());
+    saved.undoFinish(false);
+    now = 7000;
+    assert.equal(saved.elapsed(),2000);
+    saved.resume();
+    now = 7400;
+    assert.equal(saved.elapsed(),2400);
+});
