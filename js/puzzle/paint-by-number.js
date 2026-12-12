@@ -1,15 +1,30 @@
 // 塗り絵のルール。画像処理・画面・ノノグラムの判定から独立させる。
 const paintSharePrefix = '#paint=';
 
-function paintPuzzleProblem(puzzle) {
-    if (!puzzle || !isValidSharedPuzzle(puzzle, false)) return '画像のデータを読み直してください。';
+function usedPaletteIndices(matrix) {
+    const used = new Set();
+    matrix.forEach(row => row.forEach(index => used.add(index)));
+    return used;
+}
+
+function inspectPaintPuzzle(puzzle) {
+    if (!puzzle || !isValidSharedPuzzle(puzzle, false)) return { problem: '画像のデータを読み直してください。' };
     if (puzzle.matrix.length > 200 || puzzle.matrix[0].length > 200) {
-        return '塗り絵は最長辺200マスまでです。「色とマス数」でマス数を減らしてください。';
+        return { problem: '塗り絵は最長辺200マスまでです。「色とマス数」でマス数を減らしてください。' };
     }
-    if (new Set(puzzle.matrix.flat().map(color => paintColorRGB(puzzle, color).join(','))).size > 16) {
-        return '塗り絵は背景込み16色までです。「色とマス数」で色数を減らしてください。';
+    // 番号が多いときだけ、白い背景と同じ色や重複したRGBをまとめて数える。
+    const used = usedPaletteIndices(puzzle.matrix);
+    if (used.size > 16) {
+        const colors = new Set(Array.from(used, color => paintColorRGB(puzzle, color).join(',')));
+        if (colors.size > 16) {
+            return { problem: '塗り絵は背景込み16色までです。「色とマス数」で色数を減らしてください。' };
+        }
     }
-    return '';
+    return { problem: '', used };
+}
+
+function paintPuzzleProblem(puzzle) {
+    return inspectPaintPuzzle(puzzle).problem;
 }
 
 function paintColorRGB(puzzle, color) {
@@ -18,11 +33,11 @@ function paintColorRGB(puzzle, color) {
 
 /** 0は未着色用。盤面にある色（白い背景を含む）には1から番号を振る。 */
 function normalizePaintPuzzle(puzzle) {
-    const problem = paintPuzzleProblem(puzzle);
+    const { problem, used } = inspectPaintPuzzle(puzzle);
     if (problem) throw new Error(problem);
     const { matrix, blank } = puzzle;
-    const colors = [...new Set(matrix.flat())].filter(color => color !== blank).sort((a, b) => a - b);
-    if (matrix.some(row => row.includes(blank))) colors.push(blank);
+    const colors = [...used].filter(color => color !== blank).sort((a, b) => a - b);
+    if (used.has(blank)) colors.push(blank);
 
     const palette = [[255, 255, 255]];
     const indices = new Map();
@@ -41,7 +56,7 @@ function normalizePaintPuzzle(puzzle) {
 
 /** 使用する色だけを残し、空白を0に揃える。 */
 function normalizePuzzlePalette(puzzle) {
-    const colors = [...new Set(puzzle.matrix.flat())].filter(color => color !== puzzle.blank).sort((a, b) => a - b);
+    const colors = [...usedPaletteIndices(puzzle.matrix)].filter(color => color !== puzzle.blank).sort((a, b) => a - b);
     const indices = new Map(colors.map((color, index) => [color, index + 1]));
     return {
         matrix: puzzle.matrix.map(row => row.map(color => color === puzzle.blank ? 0 : indices.get(color))),
