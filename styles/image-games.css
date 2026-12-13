@@ -65,9 +65,68 @@
 .piece-tray button { min-width: 3.5rem; min-height: 3.5rem; touch-action: none; }
 .piece-tray canvas { display: block; width: 2.6rem; height: 2.6rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
 .piece-ghost { position: fixed; z-index: 10; width: 4rem; height: 4rem; object-fit: contain; image-rendering: pixelated; pointer-events: none; left: 0; top: 0; }
-.stream-stage { position: relative; border: .65rem solid var(--ui-rule-strong); padding: .65rem; width: min(100%, calc(var(--columns) * 2.5rem + 2.6rem)); margin: 1rem 0; }
-.stream-stage .extra-grid { width: 100%; min-width: 0; }
-.stream-grid .extra-cell { cursor: default; }
+/* 全体表示では、時計・通知・操作欄を除いた領域にレーンごと収める。 */
+.image-game-playing .extra-page:has(#game-play:not([hidden]) .stream-viewport) {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 68rem);
+    height: 100dvh;
+    padding: .5rem max(.75rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+}
+.extra-page:has(.stream-viewport) #game-play-header { padding-block: 0 .45rem; }
+.extra-page:has(.stream-viewport) .play-notices { block-size: auto; max-block-size: 3.4rem; }
+#game-play:not([hidden]):has(.stream-viewport) { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#game-body:has(.stream-viewport) {
+    display: grid;
+    grid-template-rows: minmax(8rem, 1fr) auto;
+    flex: 1;
+    min-height: 0;
+    gap: .5rem;
+}
+#game-body:has(.stream-viewport) + #game-actions { margin: 0; justify-content: center; }
+.stream-selection { width: min(100%, 26rem); justify-self: center; align-self: center; }
+.stream-selection p { margin: 0 .35rem; font-size: .85rem; font-weight: 650; }
+.stream-selection .stream-controls { margin: 0 0 .25rem; }
+.stream-selection > .action-link:not([hidden]) { display: flex; margin-inline: auto; }
+.stream-controls .action-link:empty { background: var(--ui-subtle); border: 1px dashed var(--ui-rule); }
+@media (min-width: 35rem) and (orientation: landscape) {
+    #game-body:has(.stream-viewport) {
+        grid-template-columns: minmax(0, 1fr) clamp(16rem, 33vw, 23rem);
+        grid-template-rows: minmax(min-content, 1fr);
+        gap: 1rem;
+    }
+}
+@media (max-height: 23rem) and (orientation: landscape) {
+    .stream-selection p { position: absolute; clip-path: inset(50%); }
+    .stream-selection .stream-controls { margin: 0; }
+}
+.stream-viewport {
+    container-type: size;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-width: 0;
+    max-height: none;
+    display: grid;
+    padding: .6rem;
+}
+.stream-stage {
+    position: relative;
+    margin: auto;
+    /* 罫線の端数が縦長の盤面で増幅されないよう、内側の幅で計算する。 */
+    box-sizing: content-box;
+    border: 10px solid var(--ui-rule-strong);
+    padding: 10px;
+    width: min(100cqw - 40px, (100cqh - 40px) * var(--columns) / var(--rows));
+}
+.stream-stage .extra-grid {
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: var(--columns) / var(--rows);
+    grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+    outline: 1px solid var(--ui-rule-strong);
+    border: 0;
+}
+.stream-grid .extra-cell { cursor: default; width: 100%; height: 100%; aspect-ratio: auto; min-height: 0; overflow: clip; }
 .stream-runner { position: absolute; display: grid; place-items: center; background: var(--cell); color: var(--cell-ink); border: 1px solid var(--ui-rule-strong); border-radius: .25rem; width: 1.6rem; height: 1.6rem; transform: translate(-50%,-50%); transition: top .08s linear,left .08s linear; font-size: .8rem; }
 .stream-controls button { background: var(--cell,var(--ui-paper)); color: var(--cell-ink,var(--ui-ink)); min-width: 3rem; }
 .stream-controls button[aria-disabled=true] { cursor: default; }
@@ -83,9 +142,7 @@
 .stream-direction-right { right: -.49rem; top: 50%; transform: rotate(-45deg); }
 .stream-direction-top { top: -.5rem; left: 50%; transform: rotate(225deg); }
 .stream-direction-left { left: -.49rem; top: 50%; transform: rotate(135deg); }
-.stream-viewport { padding-inline: .25rem 1.1rem; }
-.stream-viewport .stream-stage { box-sizing: border-box; }
-.stream-detail .stream-stage { width: max(100%, calc(var(--columns) * .9rem + 2.6rem)); }
+.stream-detail .stream-stage { width: max(100cqw - 40px, var(--columns) * .9rem); }
 .stream-many-cells .extra-cell { font-size: 0; border: 0; }
 .stream-detail .stream-many-cells .extra-cell { font-size: .65rem; border: 1px solid var(--ui-rule); }
 .memory-palette button { background: var(--cell); color: var(--cell-ink); min-width: 2.75rem; }

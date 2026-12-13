@@ -121,6 +121,7 @@ function renderStream(context) {
     const stage = document.createElement('div');
     stage.className = 'stream-stage';
     stage.style.setProperty('--columns',context.width);
+    stage.style.setProperty('--rows',context.height);
     const runner = document.createElement('span');
     runner.className = 'stream-runner';
     runner.hidden = true;
@@ -135,6 +136,7 @@ function renderStream(context) {
     stage.append(runner);
 
     const selection = document.createElement('div');
+    selection.className = 'stream-selection';
     const inputs = [];
     const launch = async (area,index) => {
         if (context.streamRun || !state.board.some(Boolean)) return;
@@ -164,14 +166,14 @@ function renderStream(context) {
                 setGameCell(cells[hit],context,hit,0);
             }
         }
-        const {board,head,waiting,history} = state;
-        state.history = [...history,{board,head,waiting}].slice(-30);
+        // 旧セーブの形式を保ち、取り消し用の盤面は蓄積しない。
+        state.history = [];
         Object.assign(state,move.next);
         context.streamRun = null;
         const solved = !state.board.some(Boolean);
         if (solved) context.advanceClock(true);
         if (!solved && !streamCanProgress(context,state)) {
-            context.message('進める手がありません。「元に戻す」か「最初からやり直す」を選んでください。');
+            context.message('進める手がありません。メニューから「最初からやり直す」を選んでください。');
         }
         context.update();
         if (solved) context.complete('クリア！',[gamePicture(context)]);
@@ -185,7 +187,7 @@ function renderStream(context) {
         group.setAttribute('aria-label',label);
         const buttons = shots.map((shot,i) => {
             const label = shot ? '色 ' + shot.color + ' · ' + shot.ammo + '発' : '空';
-            const visible = shot && !showSymbols ? shot.ammo + '発' : label;
+            const visible = !shot ? '' : showSymbols ? label : shot.ammo + '発';
             const button = gameButton(visible, () => launch(area,i));
             button.dataset.focus = area+'-'+i;
             button.setAttribute('aria-disabled', String(!shot || !state.board.some(Boolean)));
@@ -212,15 +214,6 @@ function renderStream(context) {
     }
     row('待機枠','waiting',state.waiting);
     row('出発待ち','queue',context.queues.map((queue,i) => queue[state.head[i]]));
-    const undo = gameButton('元に戻す',() => {
-        if (context.streamRun || !state.history.length) return;
-        Object.assign(state,state.history.pop());
-        context.message('');
-        context.clearResult();
-        context.update();
-    });
-    undo.disabled = !state.history.length;
-    undo.dataset.focus = 'undo-stream';
     const viewport = document.createElement('div');
     viewport.className = 'extra-board-window stream-viewport';
     viewport.append(stage);
@@ -235,19 +228,19 @@ function renderStream(context) {
             zoom.textContent = context.streamDetail ? '全体表示' : '盤面を拡大';
         }
         updateZoom();
-        body.append(zoom);
+        selection.append(zoom);
     }
-    body.append(viewport,selection,undo);
+    body.append(viewport,selection);
 }
 
 imageGames.set('color-stream',{
-    name:'流れる色のパズル',guide:'発射体を送り出して、同じ色のブロックを消しましょう。',
+    name:'流れる色のパズル',
     colors:10,
     howTo:[
         '列の先頭か待機枠にある発射体を押して送り出します。',
         '発射体は盤面の周りを進み、正面の一番手前にあるブロックが同じ色なら、弾を1つ使って消します。',
         '弾が残ると待機枠に戻ります。そこからもう一度送り出せます。',
-        'すべてのブロックを消すとクリアです。手詰まりになったら「元に戻す」を押します。',
+        'すべてのブロックを消すとクリアです。手詰まりになったらメニューから「最初からやり直す」を選びます。',
     ],
     cleanup:context => { context.streamRun = null; },
     // 色のメダルの自作サンプル。
