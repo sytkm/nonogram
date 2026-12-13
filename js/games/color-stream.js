@@ -118,7 +118,8 @@ async function animateStream(context,run,runner,grid,move,paintCell) {
     runner.hidden = false;
     for (const side of ['bottom','right','top','left']) {
         runner.dataset.side = side;
-        const reverse = side === 'top' || side === 'left';
+        // 画面座標は右と下が正。右辺は上へ、上辺は左へ進む。
+        const reverse = side === 'right' || side === 'top';
         const length = (side === 'bottom' || side === 'top' ? width : height) + 2*margin;
         let nextCenter = margin + .5;
         let distance = 0;

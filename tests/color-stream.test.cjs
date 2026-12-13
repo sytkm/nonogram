@@ -109,10 +109,24 @@ test('長方形のレーンを四隅まで進み、通過したマスだけを�
             continue;
         }
         assert.deepEqual([...path.keys()],['bottom','right','top','left']);
+        // 画面の左上が原点。辺をまたいだときも直前の終点から進むこと。
+        const corners = [[0,1],[1,1],[1,0],[0,0],[0,1]];
+        const coordinates = {
+            bottom: x=>[x,1], right: y=>[1,y], top: x=>[x,0], left: y=>[0,y],
+        };
+        let previous = corners[0];
+        let edge = 0;
         for (const [side,points] of path) {
-            const reverse = side === 'top' || side === 'left';
-            assert.deepEqual([points[0],points.at(-1)],reverse ? [1,0] : [0,1]);
-            assert.ok(points.some(value=>value>0 && value<1));
+            const positions = points.map(coordinates[side]);
+            assert.deepEqual(positions[0],previous,side+'の始点');
+            const end = corners[++edge];
+            const remaining = ([x,y]) => Math.abs(end[0]-x) + Math.abs(end[1]-y);
+            assert.ok(positions.length > 2);
+            for (const current of positions) {
+                assert.ok(remaining(current) <= remaining(previous),side+'で逆走しない');
+                previous = current;
+            }
+            assert.deepEqual(previous,end,side+'の終点');
         }
     }
 });
