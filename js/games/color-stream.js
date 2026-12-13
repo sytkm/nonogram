@@ -107,15 +107,63 @@ function validStreamState(data,state) {
     return valid(state) && Array.isArray(state.history) && state.history.length <= 30 && state.history.every(valid);
 }
 
+async function animateStream(context,run,runner,grid,move,paintCell) {
+    const {width,height} = context;
+    // マスを距離の単位にする。盤面からレーン中心までの15pxも両端に含める。
+    const margin = 15 * width / grid.getBoundingClientRect().width;
+    const perimeter = 2*(width+height) + 8*margin;
+    const msPerCell = Math.min(95,1300/perimeter);
+    let index = 0;
+    runner.textContent = move.shot.ammo;
+    runner.hidden = false;
+    for (const side of ['bottom','right','top','left']) {
+        runner.dataset.side = side;
+        // 画面座標は右と下が正。右辺は上へ、上辺は左へ進む。
+        const reverse = side === 'right' || side === 'top';
+        const length = (side === 'bottom' || side === 'top' ? width : height) + 2*margin;
+        let nextCenter = margin + .5;
+        let distance = 0;
+        let previous = context.elapsed();
+        for (;;) {
+            const progress = distance / length;
+            runner.style.setProperty('--progress',reverse ? 1-progress : progress);
+            // 辺の終点を必ず1フレーム描いてから、次の辺へ向きを変える。
+            await new Promise(requestAnimationFrame);
+            if (context.streamRun !== run) return;
+            if (!context.active) continue;
+            if (distance === length) break;
+            const now = context.elapsed();
+            distance = Math.min(length,distance + Math.min(now-previous,32)/msPerCell);
+            previous = now;
+            // 大きな盤面では、1フレームで通過した複数マスを順に反映する。
+            while (distance >= nextCenter && move.frames[index]?.ray.side === side) {
+                const {hit,left} = move.frames[index++];
+                nextCenter++;
+                if (hit < 0) continue;
+                paintCell(hit,0);
+                runner.textContent = left;
+                if (!left) return;
+            }
+        }
+    }
+}
+
 function renderStream(context) {
     const {state,body} = context;
     const showSymbols = boardSetting('showSymbols');
     const {grid,cells} = gameBoard(context,'色ブロックの盤面');
     grid.classList.add('stream-grid');
     if (Math.max(context.width,context.height) > 32) grid.classList.add('stream-many-cells');
+    // 縮小して格子を省く場合も、白に近いブロックは背景と区別する。
+    const pale = context.problem.palette.map(rgb => rgb?.every(value => value >= 235));
+    function paintCell(i,color) {
+        setGameCell(cells[i],context,i,color);
+        cells[i].classList.toggle('stream-blank',!color);
+        cells[i].classList.toggle('stream-pale',Boolean(color && pale[color]));
+    }
     cells.forEach((cell,i) => {
         cell.tabIndex = -1;
-        setGameCell(cell,context,i,state.board[i]);
+        paintCell(i,state.board[i]);
     });
     grid.onkeydown = null;
     const stage = document.createElement('div');
@@ -126,7 +174,14 @@ function renderStream(context) {
     runner.className = 'stream-runner';
     runner.hidden = true;
     runner.setAttribute('aria-hidden','true');
-    stage.append(grid);
+    const start = document.createElement('span');
+    start.className = 'stream-start';
+    start.textContent = '出発';
+    start.setAttribute('aria-hidden','true');
+    const finish = document.createElement('span');
+    finish.className = 'stream-finish';
+    finish.setAttribute('aria-hidden','true');
+    stage.append(grid,start,finish);
     for (const side of ['bottom','right','top','left']) {
         const direction = document.createElement('span');
         direction.className = 'stream-direction stream-direction-' + side;
@@ -150,21 +205,9 @@ function renderStream(context) {
         context.message('');
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         gameColor(runner,context.problem,move.shot.color);
-        runner.hidden = reduced;
-        for (const {ray,hit,left} of move.frames) {
-            runner.textContent = left;
-            runner.style.left = (ray.side==='left' ? '0%' : ray.side==='right' ? '100%' : (ray.x+.5)/context.width*100+'%');
-            runner.style.top = (ray.side==='top' ? '0%' : ray.side==='bottom' ? '100%' : (ray.y+.5)/context.height*100+'%');
-            if (!reduced) {
-                const deadline = context.elapsed() + Math.min(95,1200/move.frames.length);
-                do {
-                    await new Promise(requestAnimationFrame);
-                    if (context.streamRun !== run) return;
-                } while (!context.active || context.elapsed() < deadline);
-            }
-            if (hit >= 0) {
-                setGameCell(cells[hit],context,hit,0);
-            }
+        if (!reduced) {
+            await animateStream(context,run,runner,grid,move,paintCell);
+            if (context.streamRun !== run) return;
         }
         // 旧セーブの形式を保ち、取り消し用の盤面は蓄積しない。
         state.history = [];
@@ -241,7 +284,8 @@ imageGames.set('color-stream',{
     howTo:[
         '出発待ちの各列は上から順に最大3個表示します。一番上の大きなボタンか待機枠を押すと出発します。',
         '数字は残りの弾数です。色の記号を表示したときは、左が色の番号、右が弾数です。',
-        '発射体は盤面の周りを進み、正面の一番手前にあるブロックが同じ色なら、弾を1つ使って消します。',
+        '左下の赤い矢印から右に進み、右辺、上辺、左辺の順に回って市松模様の印に戻ります。',
+        '発射体は正面の一番手前にあるブロックが同じ色なら、弾を1つ使って消します。',
         '弾が残ると待機枠に戻ります。そこからもう一度送り出せます。',
         'すべてのブロックを消すとクリアです。手詰まりになったらメニューから「最初からやり直す」を選びます。',
     ],

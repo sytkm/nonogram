@@ -80,3 +80,53 @@ test('復元時はブロックが残る場合だけ終了状態を解除する',
     api.game.restore(context);
     assert.equal(count,1);
 });
+
+test('長方形のレーンを四隅まで進み、通過したマスだけを順に消す', async () => {
+    let time = 0;
+    const game = require('./helpers/image-game.cjs')('color-stream',{
+        requestAnimationFrame(callback) { time += 16; callback(time); },
+    });
+    const width = 50, height = 3;
+    const run = {};
+    const context = {width,height,streamRun:run,active:true,elapsed:()=>time};
+    const grid = {getBoundingClientRect:()=>({width:250})};
+    const rays = game.streamRays(width,height);
+    const board = Array(width*height).fill(1);
+    for (const ammo of [200,2]) {
+        const shot = {color:1,ammo};
+        const move = {...game.streamLap(board,rays,shot),shot};
+        const path = new Map(), hits = [];
+        const runner = {dataset:{},style:{setProperty(name,value) {
+            const side = runner.dataset.side;
+            if (!path.has(side)) path.set(side,[]);
+            path.get(side).push(value);
+        }}};
+        await game.animateStream(context,run,runner,grid,move,i=>hits.push(i));
+        assert.deepEqual(hits,Array.from(move.frames,frame=>frame.hit).filter(i=>i>=0));
+        if (ammo === 2) {
+            assert.deepEqual([...path.keys()],['bottom']);
+            assert.equal(runner.textContent,0);
+            continue;
+        }
+        assert.deepEqual([...path.keys()],['bottom','right','top','left']);
+        // 画面の左上が原点。辺をまたいだときも直前の終点から進むこと。
+        const corners = [[0,1],[1,1],[1,0],[0,0],[0,1]];
+        const coordinates = {
+            bottom: x=>[x,1], right: y=>[1,y], top: x=>[x,0], left: y=>[0,y],
+        };
+        let previous = corners[0];
+        let edge = 0;
+        for (const [side,points] of path) {
+            const positions = points.map(coordinates[side]);
+            assert.deepEqual(positions[0],previous,side+'の始点');
+            const end = corners[++edge];
+            const remaining = ([x,y]) => Math.abs(end[0]-x) + Math.abs(end[1]-y);
+            assert.ok(positions.length > 2);
+            for (const current of positions) {
+                assert.ok(remaining(current) <= remaining(previous),side+'で逆走しない');
+                previous = current;
+            }
+            assert.deepEqual(previous,end,side+'の終点');
+        }
+    }
+});
