@@ -87,7 +87,7 @@
 .stream-selection { width: min(100%, 26rem); justify-self: center; align-self: center; }
 .stream-selection p { margin: 0 .35rem; font-size: .85rem; font-weight: 650; }
 .stream-selection .stream-controls { margin: 0 0 .25rem; }
-.stream-actions { justify-content: center; }
+.stream-selection > .action-link:not([hidden]) { display: flex; margin-inline: auto; }
 .stream-controls .action-link:empty { background: var(--ui-subtle); border: 1px dashed var(--ui-rule); }
 @media (min-width: 35rem) and (orientation: landscape) {
     #game-body:has(.stream-viewport) {
