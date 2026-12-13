@@ -42,7 +42,7 @@ test('10×10のサンプルで赤が待機枠に戻り、再投入してクリ�
     assert.equal(data.height,10);
     let state = api.game.initial(data);
     state = api.streamMove(data,state,...data.walkthrough[0]).next;
-    assert.equal(state.waiting[0]?.ammo,1);
+    assert.equal(state.waiting[0]?.ammo,4);
     for (const action of data.walkthrough.slice(1)) state = api.streamMove(data,state,...action).next;
     assert.ok(state.board.every(color => !color));
 });
@@ -129,4 +129,62 @@ test('長方形のレーンを四隅まで進み、通過したマスだけを�
             assert.deepEqual(previous,end,side+'の終点');
         }
     }
+});
+
+test('同じ多色盤面から異なる色順・弾数・列順を作り、待機中の再出発を含めて解ける', () => {
+    let seed = 42;
+    const random = () => (seed = (Math.imul(seed,1664525)+1013904223) >>> 0) / 2**32;
+    const pixels = Array.from({length:100},()=>1+Math.floor(random()*10));
+    const rays = api.streamRays(10,10);
+    const orders = new Set(), lanes = new Set(), counts = new Set();
+    let movedSlot = false;
+    for (let n=0;n<40;n++) {
+        const options = api.generateStream(pixels,rays,random);
+        const data = {...api.prepareStream(pixels,10,10,options),pixels};
+        orders.add(data.queues.map(queue=>queue[0].color).join(','));
+        lanes.add(JSON.stringify(data.walkthrough.slice(0,4)));
+        const lengths = data.queues.map(queue=>queue.length);
+        assert.ok(Math.max(...lengths)-Math.min(...lengths)<=1);
+        for (const shot of data.queues.flat()) {
+            counts.add(shot.ammo);
+            assert.ok(shot.ammo>=1 && shot.ammo<=12);
+        }
+        let state = api.initialStream(data);
+        for (const [area,i] of data.walkthrough) {
+            const move = api.streamMove(data,state,area,i);
+            assert.ok(move.frames.some(frame=>frame.hit>=0));
+            state = move.next;
+            if (area==='waiting' && i===1 && state.waiting[0]?.color===move.shot.color) movedSlot = true;
+            assert.ok(state.waiting.filter(Boolean).length<=2);
+        }
+        assert.ok(state.board.every(color=>!color));
+        assert.ok(state.waiting.every(shot=>!shot));
+    }
+    assert.ok(movedSlot);
+    assert.ok(orders.size>1 && lanes.size>1 && counts.size>1);
+});
+
+test('単色・囲み・細長い盤面・上限で色別の弾数を過不足なく配る', () => {
+    for (const [width,height] of [[1,1],[1,100],[100,1],[12,12],[100,100]]) {
+        const pixels = Array.from({length:width*height},(_,i)=>{
+            const x=i%width, y=Math.floor(i/width);
+            return 1+Math.min(x,y,width-1-x,height-1-y)%10;
+        });
+        const options = api.generateStream(pixels,api.streamRays(width,height),()=>.5);
+        const data = api.prepareStream(pixels,width,height,options);
+        for (const color of new Set(pixels)) {
+            const ammo = data.queues.flat().filter(s=>s.color===color).reduce((n,s)=>n+s.ammo,0);
+            assert.equal(ammo,pixels.filter(c=>c===color).length);
+        }
+        if (width*height>=100) assert.ok(new Set(data.queues.flat().map(s=>s.ammo)).size>1);
+    }
+});
+
+test('共有した列・残数・解法は新規抽選せずに復元する', async () => {
+    const data = api.buildGameProblem(api.game,api.game.sample());
+    const options = api.game.options(data);
+    const link = await api.gameShareURL('https://example.org/image-games.html','color-stream',data.problem,options);
+    const shared = await api.decodePuzzleShare(new URL(link).hash,'#game=');
+    const restored = api.buildGameProblem(api.game,shared.problem,shared.options);
+    assert.deepEqual(api.game.options(restored),options);
 });

@@ -56,24 +56,55 @@ function streamCanProgress(data,state) {
     }));
 }
 
+function generateStream(pixels,rays,random = Math.random) {
+    const queues = Array.from({length:streamLanes},()=>[]);
+    const walkthrough = [];
+    const data = {pixels,rays,queues};
+    let state = initialStream(data);
+    const unassigned = new Map();
+    for (const color of pixels) if (color) unassigned.set(color,(unassigned.get(color) ?? 0)+1);
+    const pick = items => items[Math.floor(random()*items.length)];
+    const offsets = new Uint16Array(rays.length);
+    let previousColor, previousAmmo;
+    while (state.board.some(Boolean)) {
+        const {board,waiting} = state;
+        // ブロックは移動しないので、各方向で空になった手前のマスは次回から飛ばせる。
+        const visible = new Set();
+        rays.forEach(({start,step,count},i) => {
+            while (offsets[i] < count && !board[start+step*offsets[i]]) offsets[i]++;
+            if (offsets[i] < count) visible.add(board[start+step*offsets[i]]);
+        });
+        if (visible.size > 1 && random() < .75) visible.delete(previousColor);
+        const color = pick([...visible]);
+        previousColor = color;
+        const slot = waiting.findIndex(shot=>shot?.color === color);
+        if (slot >= 0) {
+            // 再出発した駒は元の枠とは限らず、左端の空き枠に戻る。
+            walkthrough.push(['waiting',slot]);
+            state = streamMove(data,state,'waiting',slot).next;
+            continue;
+        }
+        const available = unassigned.get(color);
+        let ammo = Math.min(available,4+Math.floor(random()*9));
+        if (ammo === previousAmmo && ammo < available) ammo += ammo === 12 ? -1 : 1;
+        // 解法では待機を2枠までに抑え、別の手順を試せる余裕を残す。
+        if (waiting.filter(Boolean).length >= 2) {
+            ammo -= streamLap(board,rays,{color,ammo}).left;
+        }
+        unassigned.set(color,available-ammo);
+        previousAmmo = ammo;
+        const shortest = Math.min(...queues.map(queue=>queue.length));
+        const lane = pick(queues.map((_,i)=>i).filter(i=>queues[i].length === shortest));
+        queues[lane].push({color,ammo});
+        walkthrough.push(['queue',lane]);
+        state = streamMove(data,state,'queue',lane).next;
+    }
+    return {queues,walkthrough};
+}
+
 function prepareStream(pixels,width,height,options) {
     const rays = streamRays(width,height);
-    let queues = options?.queues;
-    let walkthrough = options?.walkthrough;
-    if (!options) {
-        queues = Array.from({length:streamLanes},()=>[]);
-        walkthrough = [];
-        let board = pixels.slice();
-        while (board.some(Boolean)) {
-            const color = board.find(Boolean);
-            const {board:next,left} = streamLap(board,rays,{color,ammo:8});
-            if (left === 8) throw Error('問題を作成できませんでした。');
-            const lane = walkthrough.length % streamLanes;
-            queues[lane].push({color,ammo:8-left});
-            walkthrough.push(['queue',lane]);
-            board = next;
-        }
-    }
+    const {queues,walkthrough} = options ?? generateStream(pixels,rays);
     const colors = new Set(pixels.filter(Boolean));
     if (!Array.isArray(queues) || queues.length !== streamLanes || queues.some(queue => !Array.isArray(queue) ||
         queue.length > pixels.length || queue.some(shot => !validStreamShot(shot,colors,pixels.length))) ||
@@ -281,6 +312,7 @@ function renderStream(context) {
 imageGames.set('color-stream',{
     name:'流れる色のパズル',
     resultActions:true,
+    reusePreview:true,
     colors:10,
     howTo:[
         '出発待ちの各列は上から順に最大3個表示します。一番上の大きなボタンか待機枠を押すと出発します。',
@@ -305,17 +337,17 @@ imageGames.set('color-stream',{
         '0022222200',
     ]),
     sampleOptions() {
-        // 最初の赤は青に遮られる。外側を開けてから待機中の赤を再投入する。
+        // 赤と黄を待機させ、青を消してから内側の色を使う。
         return {
             queues:[
-                [{color:1,ammo:1},{color:2,ammo:8},{color:2,ammo:8},{color:2,ammo:7},{color:3,ammo:4}],
-                [{color:2,ammo:8},{color:2,ammo:8},{color:2,ammo:1}],
-                [{color:2,ammo:8},{color:2,ammo:8},{color:1,ammo:7}],
-                [{color:2,ammo:8},{color:2,ammo:8},{color:1,ammo:4}],
+                [{color:1,ammo:4},{color:2,ammo:12},{color:2,ammo:5}],
+                [{color:2,ammo:10},{color:1,ammo:8},{color:2,ammo:11}],
+                [{color:3,ammo:4},{color:2,ammo:7},{color:2,ammo:12}],
+                [{color:2,ammo:6},{color:2,ammo:9}],
             ],
             walkthrough:[
-                ['queue',0],['queue',0],['queue',1],['queue',2],['queue',3],['queue',0],['queue',1],['queue',2],
-                ['queue',3],['queue',0],['queue',1],['waiting',0],['queue',2],['queue',3],['queue',0],
+                ['queue',0],['queue',2],['queue',1],['queue',3],['queue',0],['queue',2],['queue',3],
+                ['queue',1],['queue',1],['queue',0],['queue',2],['waiting',0],['waiting',1],['waiting',2],['waiting',3],
             ],
         };
     },
