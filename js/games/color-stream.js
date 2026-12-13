@@ -186,26 +186,28 @@ function renderStream(context) {
         group.setAttribute('role','group');
         group.setAttribute('aria-label',label);
         const buttons = shots.map((shot,i) => {
-            const label = shot ? '色 ' + shot.color + ' · ' + shot.ammo + '発' : '空';
-            const visible = !shot ? '' : showSymbols ? label : shot.ammo + '発';
-            const button = gameButton(visible, () => launch(area,i));
+            const button = gameButton('', () => launch(area,i));
             button.dataset.focus = area+'-'+i;
             button.setAttribute('aria-disabled', String(!shot || !state.board.some(Boolean)));
-            button.setAttribute('aria-label',(i+1)+'番 '+label);
-            if (shot) gameColor(button,context.problem,shot.color);
-            if (area === 'queue' && shot) {
-                const preview = context.queues[i][state.head[i]+1];
-                const next = document.createElement('small');
-                next.className = 'stream-next';
-                if (preview) {
-                    const nextLabel = '次 色 ' + preview.color + ' · ' + preview.ammo + '発';
-                    next.textContent = showSymbols ? nextLabel : '次 ' + preview.ammo + '発';
-                    button.setAttribute('aria-label', (i+1) + '番 ' + label + '、' + nextLabel);
-                    gameColor(next, context.problem, preview.color);
-                } else next.textContent = '次 なし';
-                button.append(next);
-            }
-            group.append(button);
+            const column = document.createElement('div');
+            column.className = 'stream-column';
+            column.append(button);
+            const visible = area === 'queue' ? context.queues[i].slice(state.head[i],state.head[i]+3) : [shot];
+            const labels = [];
+            visible.forEach((item,depth) => {
+                if (!item) return;
+                const token = depth === 0 ? button : document.createElement('span');
+                token.textContent = showSymbols ? item.color + ' · ' + item.ammo : item.ammo;
+                gameColor(token,context.problem,item.color);
+                labels.push(['','次は','その次は'][depth] + '色' + item.color + '、残り' + item.ammo);
+                if (depth > 0) {
+                    token.className = 'stream-next';
+                    token.setAttribute('aria-hidden','true');
+                    column.append(token);
+                }
+            });
+            button.setAttribute('aria-label',(i+1)+'番 ' + (labels.join('、') || '空'));
+            group.append(column);
             inputs.push(button);
             return button;
         });
@@ -237,7 +239,8 @@ imageGames.set('color-stream',{
     name:'流れる色のパズル',
     colors:10,
     howTo:[
-        '列の先頭か待機枠にある発射体を押して送り出します。',
+        '出発待ちの各列は上から順に最大3個表示します。一番上の大きなボタンか待機枠を押すと出発します。',
+        '数字は残りの弾数です。色の記号を表示したときは、左が色の番号、右が弾数です。',
         '発射体は盤面の周りを進み、正面の一番手前にあるブロックが同じ色なら、弾を1つ使って消します。',
         '弾が残ると待機枠に戻ります。そこからもう一度送り出せます。',
         'すべてのブロックを消すとクリアです。手詰まりになったらメニューから「最初からやり直す」を選びます。',
