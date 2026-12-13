@@ -219,7 +219,8 @@ function setupGamePlayHeader(context,clock,game) {
     streamLimit.closest('label').hidden = !game.streamSpeed;
     streamLimit.onchange = () => {
         context.streamLimit = Number(streamLimit.value);
-        if (!context.streamRun) context.update({persist:false});
+        if (context.streamRun) context.streamRun.refresh();
+        else context.update({persist:false});
     };
     const pieceSound = byId('game-piece-sound');
     pieceSound.closest('label').hidden = !game.placementSound;
