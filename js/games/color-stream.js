@@ -121,6 +121,7 @@ function renderStream(context) {
     const stage = document.createElement('div');
     stage.className = 'stream-stage';
     stage.style.setProperty('--columns',context.width);
+    stage.style.setProperty('--rows',context.height);
     const runner = document.createElement('span');
     runner.className = 'stream-runner';
     runner.hidden = true;
@@ -135,6 +136,7 @@ function renderStream(context) {
     stage.append(runner);
 
     const selection = document.createElement('div');
+    selection.className = 'stream-selection';
     const inputs = [];
     const launch = async (area,index) => {
         if (context.streamRun || !state.board.some(Boolean)) return;
@@ -185,7 +187,7 @@ function renderStream(context) {
         group.setAttribute('aria-label',label);
         const buttons = shots.map((shot,i) => {
             const label = shot ? '色 ' + shot.color + ' · ' + shot.ammo + '発' : '空';
-            const visible = shot && !showSymbols ? shot.ammo + '発' : label;
+            const visible = !shot ? '' : showSymbols ? label : shot.ammo + '発';
             const button = gameButton(visible, () => launch(area,i));
             button.dataset.focus = area+'-'+i;
             button.setAttribute('aria-disabled', String(!shot || !state.board.some(Boolean)));
@@ -224,6 +226,9 @@ function renderStream(context) {
     const viewport = document.createElement('div');
     viewport.className = 'extra-board-window stream-viewport';
     viewport.append(stage);
+    const actions = document.createElement('div');
+    actions.className = 'toolbar-group stream-actions';
+    actions.append(undo);
     if (Math.max(context.width,context.height) > 24) {
         const zoom = gameButton('',() => {
             context.streamDetail = !context.streamDetail;
@@ -235,13 +240,14 @@ function renderStream(context) {
             zoom.textContent = context.streamDetail ? '全体表示' : '盤面を拡大';
         }
         updateZoom();
-        body.append(zoom);
+        actions.append(zoom);
     }
-    body.append(viewport,selection,undo);
+    selection.append(actions);
+    body.append(viewport,selection);
 }
 
 imageGames.set('color-stream',{
-    name:'流れる色のパズル',guide:'発射体を送り出して、同じ色のブロックを消しましょう。',
+    name:'流れる色のパズル',
     colors:10,
     howTo:[
         '列の先頭か待機枠にある発射体を押して送り出します。',
