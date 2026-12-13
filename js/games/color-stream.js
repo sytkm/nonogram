@@ -107,6 +107,46 @@ function validStreamState(data,state) {
     return valid(state) && Array.isArray(state.history) && state.history.length <= 30 && state.history.every(valid);
 }
 
+async function animateStream(context,run,runner,grid,move,paintCell) {
+    const {width,height} = context;
+    // マスを距離の単位にする。盤面からレーン中心までの15pxも両端に含める。
+    const margin = 15 * width / grid.getBoundingClientRect().width;
+    const perimeter = 2*(width+height) + 8*margin;
+    const msPerCell = Math.min(95,1300/perimeter);
+    let index = 0;
+    runner.textContent = move.shot.ammo;
+    runner.hidden = false;
+    for (const side of ['bottom','right','top','left']) {
+        runner.dataset.side = side;
+        const reverse = side === 'top' || side === 'left';
+        const length = (side === 'bottom' || side === 'top' ? width : height) + 2*margin;
+        let nextCenter = margin + .5;
+        let distance = 0;
+        let previous = context.elapsed();
+        for (;;) {
+            const progress = distance / length;
+            runner.style.setProperty('--progress',reverse ? 1-progress : progress);
+            // 辺の終点を必ず1フレーム描いてから、次の辺へ向きを変える。
+            await new Promise(requestAnimationFrame);
+            if (context.streamRun !== run) return;
+            if (!context.active) continue;
+            if (distance === length) break;
+            const now = context.elapsed();
+            distance = Math.min(length,distance + Math.min(now-previous,32)/msPerCell);
+            previous = now;
+            // 大きな盤面では、1フレームで通過した複数マスを順に反映する。
+            while (distance >= nextCenter && move.frames[index]?.ray.side === side) {
+                const {hit,left} = move.frames[index++];
+                nextCenter++;
+                if (hit < 0) continue;
+                paintCell(hit,0);
+                runner.textContent = left;
+                if (!left) return;
+            }
+        }
+    }
+}
+
 function renderStream(context) {
     const {state,body} = context;
     const showSymbols = boardSetting('showSymbols');
@@ -164,24 +204,9 @@ function renderStream(context) {
         context.message('');
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
         gameColor(runner,context.problem,move.shot.color);
-        runner.hidden = reduced;
-        for (const {ray,hit,left} of move.frames) {
-            runner.textContent = left;
-            runner.dataset.side = ray.side;
-            // 射線はレーン内側の余白を除いた各マスの中央に合わせる。
-            const horizontal = ray.side === 'bottom' || ray.side === 'top';
-            const progress = horizontal ? (ray.x+.5)/context.width : (ray.y+.5)/context.height;
-            runner.style.setProperty('--progress',progress);
-            if (!reduced) {
-                const deadline = context.elapsed() + Math.min(95,1200/move.frames.length);
-                do {
-                    await new Promise(requestAnimationFrame);
-                    if (context.streamRun !== run) return;
-                } while (!context.active || context.elapsed() < deadline);
-            }
-            if (hit >= 0) {
-                paintCell(hit,0);
-            }
+        if (!reduced) {
+            await animateStream(context,run,runner,grid,move,paintCell);
+            if (context.streamRun !== run) return;
         }
         // 旧セーブの形式を保ち、取り消し用の盤面は蓄積しない。
         state.history = [];

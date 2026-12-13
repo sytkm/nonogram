@@ -80,3 +80,39 @@ test('復元時はブロックが残る場合だけ終了状態を解除する',
     api.game.restore(context);
     assert.equal(count,1);
 });
+
+test('長方形のレーンを四隅まで進み、通過したマスだけを順に消す', async () => {
+    let time = 0;
+    const game = require('./helpers/image-game.cjs')('color-stream',{
+        requestAnimationFrame(callback) { time += 16; callback(time); },
+    });
+    const width = 50, height = 3;
+    const run = {};
+    const context = {width,height,streamRun:run,active:true,elapsed:()=>time};
+    const grid = {getBoundingClientRect:()=>({width:250})};
+    const rays = game.streamRays(width,height);
+    const board = Array(width*height).fill(1);
+    for (const ammo of [200,2]) {
+        const shot = {color:1,ammo};
+        const move = {...game.streamLap(board,rays,shot),shot};
+        const path = new Map(), hits = [];
+        const runner = {dataset:{},style:{setProperty(name,value) {
+            const side = runner.dataset.side;
+            if (!path.has(side)) path.set(side,[]);
+            path.get(side).push(value);
+        }}};
+        await game.animateStream(context,run,runner,grid,move,i=>hits.push(i));
+        assert.deepEqual(hits,Array.from(move.frames,frame=>frame.hit).filter(i=>i>=0));
+        if (ammo === 2) {
+            assert.deepEqual([...path.keys()],['bottom']);
+            assert.equal(runner.textContent,0);
+            continue;
+        }
+        assert.deepEqual([...path.keys()],['bottom','right','top','left']);
+        for (const [side,points] of path) {
+            const reverse = side === 'top' || side === 'left';
+            assert.deepEqual([points[0],points.at(-1)],reverse ? [1,0] : [0,1]);
+            assert.ok(points.some(value=>value>0 && value<1));
+        }
+    }
+});
