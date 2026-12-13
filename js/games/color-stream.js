@@ -113,9 +113,16 @@ function renderStream(context) {
     const {grid,cells} = gameBoard(context,'色ブロックの盤面');
     grid.classList.add('stream-grid');
     if (Math.max(context.width,context.height) > 32) grid.classList.add('stream-many-cells');
+    // 縮小して格子を省く場合も、白に近いブロックは背景と区別する。
+    const pale = context.problem.palette.map(rgb => rgb?.every(value => value >= 235));
+    function paintCell(i,color) {
+        setGameCell(cells[i],context,i,color);
+        cells[i].classList.toggle('stream-blank',!color);
+        cells[i].classList.toggle('stream-pale',Boolean(color && pale[color]));
+    }
     cells.forEach((cell,i) => {
         cell.tabIndex = -1;
-        setGameCell(cell,context,i,state.board[i]);
+        paintCell(i,state.board[i]);
     });
     grid.onkeydown = null;
     const stage = document.createElement('div');
@@ -126,7 +133,14 @@ function renderStream(context) {
     runner.className = 'stream-runner';
     runner.hidden = true;
     runner.setAttribute('aria-hidden','true');
-    stage.append(grid);
+    const start = document.createElement('span');
+    start.className = 'stream-start';
+    start.textContent = '出発';
+    start.setAttribute('aria-hidden','true');
+    const finish = document.createElement('span');
+    finish.className = 'stream-finish';
+    finish.setAttribute('aria-hidden','true');
+    stage.append(grid,start,finish);
     for (const side of ['bottom','right','top','left']) {
         const direction = document.createElement('span');
         direction.className = 'stream-direction stream-direction-' + side;
@@ -153,8 +167,11 @@ function renderStream(context) {
         runner.hidden = reduced;
         for (const {ray,hit,left} of move.frames) {
             runner.textContent = left;
-            runner.style.left = (ray.side==='left' ? '0%' : ray.side==='right' ? '100%' : (ray.x+.5)/context.width*100+'%');
-            runner.style.top = (ray.side==='top' ? '0%' : ray.side==='bottom' ? '100%' : (ray.y+.5)/context.height*100+'%');
+            runner.dataset.side = ray.side;
+            // 射線はレーン内側の余白を除いた各マスの中央に合わせる。
+            const horizontal = ray.side === 'bottom' || ray.side === 'top';
+            const progress = horizontal ? (ray.x+.5)/context.width : (ray.y+.5)/context.height;
+            runner.style.setProperty('--progress',progress);
             if (!reduced) {
                 const deadline = context.elapsed() + Math.min(95,1200/move.frames.length);
                 do {
@@ -163,7 +180,7 @@ function renderStream(context) {
                 } while (!context.active || context.elapsed() < deadline);
             }
             if (hit >= 0) {
-                setGameCell(cells[hit],context,hit,0);
+                paintCell(hit,0);
             }
         }
         // 旧セーブの形式を保ち、取り消し用の盤面は蓄積しない。
@@ -241,7 +258,8 @@ imageGames.set('color-stream',{
     howTo:[
         '出発待ちの各列は上から順に最大3個表示します。一番上の大きなボタンか待機枠を押すと出発します。',
         '数字は残りの弾数です。色の記号を表示したときは、左が色の番号、右が弾数です。',
-        '発射体は盤面の周りを進み、正面の一番手前にあるブロックが同じ色なら、弾を1つ使って消します。',
+        '左下の赤い矢印から右に進み、右辺、上辺、左辺の順に回って市松模様の印に戻ります。',
+        '発射体は正面の一番手前にあるブロックが同じ色なら、弾を1つ使って消します。',
         '弾が残ると待機枠に戻ります。そこからもう一度送り出せます。',
         'すべてのブロックを消すとクリアです。手詰まりになったらメニューから「最初からやり直す」を選びます。',
     ],

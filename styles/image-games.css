@@ -112,6 +112,7 @@
 .stream-stage {
     position: relative;
     margin: auto;
+    container-type: inline-size;
     /* 罫線の端数が縦長の盤面で増幅されないよう、内側の幅で計算する。 */
     box-sizing: content-box;
     border: 10px solid var(--ui-rule-strong);
@@ -123,11 +124,72 @@
     min-width: 0;
     aspect-ratio: var(--columns) / var(--rows);
     grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
-    outline: 1px solid var(--ui-rule-strong);
     border: 0;
 }
-.stream-grid .extra-cell { cursor: default; width: 100%; height: 100%; aspect-ratio: auto; min-height: 0; overflow: clip; }
-.stream-runner { position: absolute; display: grid; place-items: center; background: var(--cell); color: var(--cell-ink); border: 1px solid var(--ui-rule-strong); border-radius: .25rem; width: 1.6rem; height: 1.6rem; transform: translate(-50%,-50%); transition: top .08s linear,left .08s linear; font-size: .8rem; }
+.stream-grid .extra-cell {
+    cursor: default;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    min-height: 0;
+    overflow: clip;
+    border: 0;
+}
+.stream-grid .extra-cell:not(.stream-blank) {
+    outline: 1px solid color-mix(in srgb, var(--cell-ink) 18%, transparent);
+    outline-offset: -1px;
+}
+.stream-start, .stream-finish {
+    position: absolute;
+    left: -10px;
+    pointer-events: none;
+}
+.stream-start {
+    bottom: -10px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px 0 5px;
+    height: 18px;
+    background: var(--ui-accent);
+    color: var(--ui-paper);
+    font-size: 12px;
+    font-weight: 700;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%);
+}
+.stream-finish {
+    bottom: 10px;
+    width: 10px;
+    height: 15px;
+    background: conic-gradient(var(--ui-ink) 25%, white 0 50%, var(--ui-ink) 0 75%, white 0) 0 0 / 10px 10px;
+}
+.stream-runner {
+    --along: calc(10px + (100% - 20px) * var(--progress));
+    position: absolute;
+    display: grid;
+    place-items: center;
+    background: var(--cell);
+    color: var(--cell-ink);
+    border: 1px solid var(--ui-rule-strong);
+    border-radius: .25rem;
+    width: 1.6rem;
+    height: 1.6rem;
+    transform: translate(-50%,-50%);
+    transition: top .08s linear,left .08s linear;
+    font-size: .8rem;
+}
+.stream-runner::after {
+    content: '';
+    position: absolute;
+    border: 4px solid transparent;
+    border-left: 6px solid var(--ui-ink);
+    left: 100%;
+    transform-origin: -13px 50%;
+    transform: rotate(var(--turn, 0deg));
+}
+.stream-runner[data-side=bottom] { left: var(--along); top: calc(100% + 5px); }
+.stream-runner[data-side=right] { --turn: -90deg; left: calc(100% + 5px); top: var(--along); }
+.stream-runner[data-side=top] { --turn: 180deg; left: var(--along); top: -5px; }
+.stream-runner[data-side=left] { --turn: 90deg; left: -5px; top: var(--along); }
 .stream-controls { display: grid; }
 .stream-controls-queue { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .stream-controls-waiting { grid-template-columns: repeat(5,minmax(0,1fr)); }
@@ -155,9 +217,14 @@
 .stream-direction-right { right: -.49rem; top: 50%; transform: rotate(-45deg); }
 .stream-direction-top { top: -.5rem; left: 50%; transform: rotate(225deg); }
 .stream-direction-left { left: -.49rem; top: 50%; transform: rotate(135deg); }
+@container (max-width: 70px) {
+    .stream-start { font-size: 0; width: 6px; }
+    .stream-direction-bottom { display: none; }
+}
 .stream-detail .stream-stage { width: max(100cqw - 40px, var(--columns) * .9rem); }
-.stream-many-cells .extra-cell { font-size: 0; border: 0; }
-.stream-detail .stream-many-cells .extra-cell { font-size: .65rem; border: 1px solid var(--ui-rule); }
+.stream-many-cells .extra-cell { font-size: 0; }
+.stream-viewport:not(.stream-detail) .stream-many-cells .extra-cell:not(.stream-pale) { outline: none; }
+.stream-detail .stream-many-cells .extra-cell { font-size: .65rem; }
 .memory-palette button { background: var(--cell); color: var(--cell-ink); min-width: 2.75rem; }
 .memory-compare { display: flex; gap: 1rem; }
 .memory-compare figure { flex: 1; margin: 0; min-width: 0; }
