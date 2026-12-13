@@ -23,6 +23,14 @@ function addImageGameEntries() {
     const launchStatus = byId('image-game-launch-status');
     const shareStatus = byId('preview-image-game-share-status');
     for (const [id,game] of imageGames) {
+        // 同じ変換結果から共有とプレイの両方を選んだときは抽選し直さない。
+        const previews = game.reusePreview ? new WeakMap() : null;
+        function previewProblem(puzzle) {
+            if (previews?.has(puzzle)) return previews.get(puzzle);
+            const data = buildGameProblem(game,puzzle);
+            previews?.set(puzzle,data);
+            return data;
+        }
         const link = document.createElement('a');
         link.className = 'action-link';
         link.textContent = game.name + 'のサンプル';
@@ -34,7 +42,7 @@ function addImageGameEntries() {
             try {
                 const puzzle = game.useSourceImage ? source?.() : selection;
                 if (!puzzle) return;
-                const data = buildGameProblem(game,puzzle);
+                const data = previewProblem(puzzle);
                 const options = game.options?.(data,game.initial(data));
                 const record = {version:1,problem:data.problem,options};
                 const page = gamePageURL(id,'draft');
@@ -60,7 +68,7 @@ function addImageGameEntries() {
             shareStatus.textContent = '';
             byId('preview-image-game-copy').hidden = true;
             try {
-                const data = buildGameProblem(game,game.useSourceImage ? previewGameSource() : previewGameImage);
+                const data = previewProblem(game.useSourceImage ? previewGameSource() : previewGameImage);
                 await copyGameLink(gamePageURL(id),id,data.problem,game.options?.(data,game.initial(data)),
                     byId('preview-image-game-copy'),byId('preview-image-game-url'),text => { shareStatus.textContent = text; });
             } catch (error) { shareStatus.textContent = error.message; }
