@@ -128,15 +128,28 @@
 }
 .stream-grid .extra-cell { cursor: default; width: 100%; height: 100%; aspect-ratio: auto; min-height: 0; overflow: clip; }
 .stream-runner { position: absolute; display: grid; place-items: center; background: var(--cell); color: var(--cell-ink); border: 1px solid var(--ui-rule-strong); border-radius: .25rem; width: 1.6rem; height: 1.6rem; transform: translate(-50%,-50%); transition: top .08s linear,left .08s linear; font-size: .8rem; }
-.stream-controls button { background: var(--cell,var(--ui-paper)); color: var(--cell-ink,var(--ui-ink)); min-width: 3rem; }
-.stream-controls button[aria-disabled=true] { cursor: default; }
-.stream-controls small { display: block; }
-.stream-next { background: var(--cell, transparent); color: var(--cell-ink, inherit); padding-inline: .15rem; }
 .stream-controls { display: grid; }
 .stream-controls-queue { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .stream-controls-waiting { grid-template-columns: repeat(5,minmax(0,1fr)); }
-.stream-controls button { min-width: 0; flex-direction: column; text-align: center; padding-inline: .2rem; line-height: 1.35; }
-.stream-controls small { font-size: .72rem; }
+.stream-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+.stream-controls-queue .stream-column { grid-template-rows: auto repeat(2, 1.5rem); }
+.stream-column .action-link:not(:empty), .stream-next {
+    background: var(--cell);
+    color: var(--cell-ink);
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+}
+.stream-column .action-link { min-width: 0; padding: 0 .1rem; font-size: 1rem; }
+.stream-column .action-link[aria-disabled=true] { cursor: default; }
+.stream-column .action-link[aria-disabled=false]:hover { outline: 2px solid var(--ui-rule-strong); outline-offset: 1px; }
+.stream-next {
+    display: grid;
+    place-items: center;
+    margin-inline: 10%;
+    font-size: .82rem;
+    border: 1px solid var(--ui-rule);
+    border-radius: var(--ui-corner);
+}
 .stream-direction { position: absolute; width: .34rem; height: .34rem; border-top: 2px solid var(--ui-paper); border-right: 2px solid var(--ui-paper); }
 .stream-direction-bottom { bottom: -.5rem; left: 50%; transform: rotate(45deg); }
 .stream-direction-right { right: -.49rem; top: 50%; transform: rotate(-45deg); }
