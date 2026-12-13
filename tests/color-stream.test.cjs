@@ -81,31 +81,30 @@ test('復元時はブロックが残る場合だけ終了状態を解除する',
     assert.equal(count,1);
 });
 
-test('長方形のレーンを四隅まで進み、通過したマスだけを順に消す', async () => {
-    let time = 0;
-    const game = require('./helpers/image-game.cjs')('color-stream',{
-        requestAnimationFrame(callback) { time += 16; callback(time); },
-    });
+test('長方形のレーンを四隅まで進み、通過したマスだけを順に消す', () => {
     const width = 50, height = 3;
-    const run = {};
-    const context = {width,height,streamRun:run,active:true,elapsed:()=>time};
-    const grid = {getBoundingClientRect:()=>({width:250})};
-    const rays = game.streamRays(width,height);
+    const rays = api.streamRays(width,height);
+    const route = api.streamPath(rays);
     const board = Array(width*height).fill(1);
     for (const ammo of [200,2]) {
         const shot = {color:1,ammo};
-        const move = {...game.streamLap(board,rays,shot),shot};
+        const move = api.streamLap(board,rays,shot);
         const path = new Map(), hits = [];
         const runner = {dataset:{},style:{setProperty(name,value) {
             const side = runner.dataset.side;
             if (!path.has(side)) path.set(side,[]);
             path.get(side).push(value);
         }}};
-        await game.animateStream(context,run,runner,grid,move,i=>progress=>{ if (progress === 0) hits.push(i); });
+        const state = {board:board.slice(),waiting:[null],flying:[{shot,left:ammo,step:0}]};
+        for (let i=0; state.flying; i++) {
+            api.drawStreamRunner({width,height},runner,i,3);
+            api.advanceStream(route,state,hit=>hits.push(hit));
+        }
+        if (move.left) api.drawStreamRunner({width,height},runner,route.length,3);
         assert.deepEqual(hits,Array.from(move.frames,frame=>frame.hit).filter(i=>i>=0));
         if (ammo === 2) {
             assert.deepEqual([...path.keys()],['bottom']);
-            assert.equal(runner.textContent,0);
+            assert.equal(hits.length,2);
             continue;
         }
         assert.deepEqual([...path.keys()],['bottom','right','top','left']);
@@ -206,32 +205,113 @@ test('遮られた手、残数あり、使い切りを区別し、実際の帰�
     assert.equal(api.streamFeedback(partial),'残り1で戻りました');
 });
 
-test('2倍速でも通常と同じ順番で消去を完了し、停止中は演出を進めない', async () => {
-    const play = async speed => {
-        let time = 0, ticks = 0;
-        const run = {}, context = {width:10,height:10,streamRun:run,active:true,elapsed:()=>time};
+test('2倍速でも通常と同じ順番で消去を完了し、停止中は演出を進めない', () => {
+    function play(fast) {
+        let time = 0, frame;
+        const hits = [];
         const game = require('./helpers/image-game.cjs')('color-stream',{
-            requestAnimationFrame(callback) {
-                ticks++;
-                context.active = ticks < 4 || ticks > 9;
-                if (context.active) time += 16;
-                callback(time);
-            },
+            requestAnimationFrame(callback) { frame = callback; },
+            boardSetting:name=>name === 'streamFast' && fast,
+            matchMedia:()=>({matches:true}),
         });
         const data = game.buildGameProblem(game.game,game.game.sample(),game.game.sampleOptions());
-        const move = game.streamMove(data,game.game.initial(data),'queue',1);
-        const runner = {dataset:{},style:{setProperty(){}}};
+        const state = game.game.initial(data);
+        const context = {...data,state,active:true,elapsed:()=>time,update(){}};
+        game.launchStream(data,state,'queue',1,3);
         const grid = {getBoundingClientRect:()=>({width:300})};
-        const hits = [];
-        await game.animateStream(context,run,runner,grid,move,i=>progress=>{
-            assert.ok(context.active);
-            if (progress===1) hits.push(i);
-        },speed);
-        assert.equal(runner.textContent,0);
+        const cells = data.pixels.map((_,i)=>({style:{setProperty(){}},setAttribute(){},
+            classList:{add(){ assert.ok(context.active); hits.push(i); },remove(){}}}));
+        game.startStream(context,{grid,cells,update(){}});
+        for (let i=0; i<200 && context.streamRun; i++) {
+            context.active = i<4 || i>9;
+            const previous = JSON.stringify(state);
+            if (context.active) time += 16;
+            frame();
+            if (!context.active) assert.equal(JSON.stringify(state),previous);
+        }
+        assert.equal(context.streamRun,null);
         return {time,hits};
-    };
-    const normal = await play(1), fast = await play(2);
+    }
+    const normal = play(false), fast = play(true);
     assert.equal(normal.hits.length,10);
     assert.deepEqual(fast.hits,normal.hits);
     assert.ok(fast.time < normal.time*.65);
+});
+
+test('同じ列から即座に出せて、1個使い切ったら先行する駒を待たず補充できる', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample(),api.game.sampleOptions());
+    const state = api.game.initial(data);
+    const first = api.launchStream(data,state,'queue',0,2);
+    assert.equal(state.head[0],1);
+    api.advanceStream(data.path,state);
+    assert.equal(first.step,1);
+    assert.equal(api.launchStream(data,state,'queue',0,2).left,12);
+    assert.equal(api.launchStream(data,state,'queue',2,2),null);
+    assert.equal(state.head[2],0);
+    while (state.flying.length === 2) api.advanceStream(data.path,state);
+    assert.equal(state.flying[0],first);
+    assert.ok(api.launchStream(data,state,'queue',2,2));
+    assert.equal(state.flying.length,2);
+});
+
+test('走行中の残弾を含めて帰着を予測し、最後の空き枠を二重に使わない', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample(),api.game.sampleOptions());
+    const state = api.game.initial(data);
+    state.waiting.fill({color:1,ammo:4},0,4);
+    api.launchStream(data,state,'queue',0,3);
+    const before = JSON.stringify(state);
+    assert.equal(api.launchStream(data,state,'queue',2,3).blocked,true);
+    assert.equal(JSON.stringify(state),before);
+    assert.ok(api.launchStream(data,state,'queue',1,3).shot);
+    while (state.flying) api.advanceStream(data.path,state);
+    assert.equal(state.waiting.filter(Boolean).length,5);
+    assert.ok(api.launchStream(data,state,'waiting',2,3).shot);
+    assert.equal(state.waiting[2],null);
+});
+
+test('同じ歩で最後の1マスを狙うと先に出た駒だけが消す', () => {
+    const data = {pixels:[1],path:api.streamPath(api.streamRays(1,1)),queues:[[{color:1,ammo:1}],[{color:1,ammo:1}],[],[]]};
+    const state = api.game.initial(data);
+    const first = api.launchStream(data,state,'queue',0,2);
+    const second = api.launchStream(data,state,'queue',1,2);
+    const hits = [];
+    while (state.flying) api.advanceStream(data.path,state,i=>hits.push(i));
+    assert.deepEqual(hits,[0]);
+    assert.equal(first.left,0);
+    assert.equal(second.left,1);
+    assert.equal(state.waiting[0].ammo,1);
+});
+
+test('走行中の保存は位置・残弾・順序を保ち、不正な駒や位置を拒否する', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample(),api.game.sampleOptions());
+    const state = api.game.initial(data);
+    for (const i of [0,2,1]) {
+        api.launchStream(data,state,'queue',i,3);
+        api.advanceStream(data.path,state);
+    }
+    const copy = JSON.parse(JSON.stringify(state));
+    assert.ok(api.game.valid(data,copy));
+    for (const patch of [{step:-1},{step:data.path.length},{left:0},{left:100},{shot:null}]) {
+        const bad = structuredClone(copy);
+        Object.assign(bad.flying[0],patch);
+        assert.equal(api.game.valid(data,bad),false);
+    }
+    while (state.flying) api.advanceStream(data.path,state);
+    while (copy.flying) api.advanceStream(data.path,copy);
+    assert.equal(JSON.stringify(copy),JSON.stringify(state));
+    assert.equal(state.waiting[0].color,1);
+    assert.equal(state.waiting[1].color,3);
+});
+
+test('1個上限でサンプルの全15手が従来の盤面・残弾・帰着先と一致する', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample(),api.game.sampleOptions());
+    const state = api.game.initial(data);
+    const expected = api.game.initial(data);
+    for (const [area,index] of data.walkthrough) {
+        const before = api.streamMove(data,expected,area,index);
+        Object.assign(expected,before.next);
+        api.launchStream(data,state,area,index,1);
+        while (state.flying) api.advanceStream(data.path,state);
+        assert.equal(JSON.stringify(state),JSON.stringify(expected));
+    }
 });
