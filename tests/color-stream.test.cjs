@@ -101,7 +101,7 @@ test('長方形のレーンを四隅まで進み、通過したマスだけを�
             if (!path.has(side)) path.set(side,[]);
             path.get(side).push(value);
         }}};
-        await game.animateStream(context,run,runner,grid,move,i=>hits.push(i));
+        await game.animateStream(context,run,runner,grid,move,i=>progress=>{ if (progress === 0) hits.push(i); });
         assert.deepEqual(hits,Array.from(move.frames,frame=>frame.hit).filter(i=>i>=0));
         if (ammo === 2) {
             assert.deepEqual([...path.keys()],['bottom']);
@@ -187,4 +187,51 @@ test('共有した列・残数・解法は新規抽選せずに復元する', as
     const shared = await api.decodePuzzleShare(new URL(link).hash,'#game=');
     const restored = api.buildGameProblem(api.game,shared.problem,shared.options);
     assert.deepEqual(api.game.options(restored),options);
+});
+
+test('遮られた手、残数あり、使い切りを区別し、実際の帰着枠を示す', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample(),api.game.sampleOptions());
+    let state = api.game.initial(data);
+    const play = i => {
+        const move = api.streamMove(data,state,'queue',i);
+        state = move.next;
+        return move;
+    };
+    assert.match(api.streamFeedback(play(0)),/遮られ/);
+    assert.equal(play(2).returnSlot,1);
+    assert.equal(api.streamFeedback(play(1)),'使い切りました');
+    for (const i of [3,0,2,3]) play(i);
+    const partial = play(1);
+    assert.equal(partial.returnSlot,2);
+    assert.equal(api.streamFeedback(partial),'残り1で戻りました');
+});
+
+test('2倍速でも通常と同じ順番で消去を完了し、停止中は演出を進めない', async () => {
+    const play = async speed => {
+        let time = 0, ticks = 0;
+        const run = {}, context = {width:10,height:10,streamRun:run,active:true,elapsed:()=>time};
+        const game = require('./helpers/image-game.cjs')('color-stream',{
+            requestAnimationFrame(callback) {
+                ticks++;
+                context.active = ticks < 4 || ticks > 9;
+                if (context.active) time += 16;
+                callback(time);
+            },
+        });
+        const data = game.buildGameProblem(game.game,game.game.sample(),game.game.sampleOptions());
+        const move = game.streamMove(data,game.game.initial(data),'queue',1);
+        const runner = {dataset:{},style:{setProperty(){}}};
+        const grid = {getBoundingClientRect:()=>({width:300})};
+        const hits = [];
+        await game.animateStream(context,run,runner,grid,move,i=>progress=>{
+            assert.ok(context.active);
+            if (progress===1) hits.push(i);
+        },speed);
+        assert.equal(runner.textContent,0);
+        return {time,hits};
+    };
+    const normal = await play(1), fast = await play(2);
+    assert.equal(normal.hits.length,10);
+    assert.deepEqual(fast.hits,normal.hits);
+    assert.ok(fast.time < normal.time*.65);
 });
