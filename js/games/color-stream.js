@@ -280,6 +280,7 @@ function renderStream(context) {
 
 imageGames.set('color-stream',{
     name:'流れる色のパズル',
+    resultActions:true,
     colors:10,
     howTo:[
         '出発待ちの各列は上から順に最大3個表示します。一番上の大きなボタンか待機枠を押すと出発します。',

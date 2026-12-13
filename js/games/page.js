@@ -174,7 +174,12 @@ async function setupImageGamePage() {
             };
             byId('game-reset').onclick = context.reset;
             resultButton.onclick = () => { if (!resultDialog.open) resultDialog.showModal(); };
-            resultDialog.addEventListener('close',() => resultButton.focus({preventScroll:true}));
+            resultDialog.addEventListener('close',() => {
+                const target = resultButton.hidden
+                    ? body.querySelector('button[aria-disabled="false"]') ?? byId('game-menu-open')
+                    : resultButton;
+                target.focus({preventScroll:true});
+            });
             resultDialog.addEventListener('click',event => {
                 const rect = resultDialog.getBoundingClientRect();
                 if (event.target === resultDialog && (event.clientX < rect.left || event.clientX > rect.right ||
@@ -282,6 +287,22 @@ function setupGamePlayHeader(context,clock,game) {
         menu.close();
         if (context.reset()) setPaused(false);
     });
+    if (game.resultActions) {
+        const result = byId('game-result');
+        const heading = document.createElement('div');
+        heading.className = 'dialog-heading';
+        heading.append(byId('game-result-title'),result.querySelector('form'));
+        const resultActions = document.createElement('div');
+        resultActions.className = 'play-menu-actions';
+        const restart = gameButton(reset.textContent,() => {
+            if (!context.reset()) return;
+            setPaused(false);
+            result.close();
+        });
+        resultActions.append(restart,home.cloneNode(true));
+        result.prepend(heading);
+        result.append(resultActions);
+    }
     actions.append(share);
     actions.append(settings);
     actions.append(howTo,reset,home);
