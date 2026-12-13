@@ -10,17 +10,23 @@ function streamRays(width,height) {
     return rays;
 }
 
+function streamHit(board,ray,color) {
+    for (let n = 0, i = ray.start; n < ray.count; n++, i += ray.step) {
+        if (!board[i]) continue;
+        if (board[i] !== color) break;
+        board[i] = 0;
+        return i;
+    }
+    return -1;
+}
+
 function streamLap(board,rays,shot) {
     const next = board.slice(), frames = [];
     let left = shot.ammo;
     for (const ray of rays) {
         if (!left) break;
-        let hit = -1;
-        for (let n = 0, i = ray.start; n < ray.count; n++, i += ray.step) {
-            if (!next[i]) continue;
-            if (next[i] === shot.color) { next[i] = 0; hit = i; left--; }
-            break;
-        }
+        const hit = streamHit(next,ray,shot.color);
+        if (hit >= 0) left--;
         frames.push({ray,hit,left});
     }
     return {board:next,left,frames};
@@ -41,6 +47,50 @@ function streamMove(data,state,area,index) {
     if (lap.left && returnSlot < 0) return {blocked:true};
     if (lap.left) next.waiting[returnSlot] = {...shot,ammo:lap.left};
     return {next,frames:lap.frames,shot,returnSlot};
+}
+
+// 比較試作。各辺の角も1歩と数え、画面サイズや描画速度に依存しない間隔で出す。
+function streamBatch(data,state,actions,limit) {
+    if (!actions.length || actions.length > limit || actions.length > 3) return null;
+    if (actions.length === 1) {
+        const move = streamMove(data,state,...actions[0]);
+        if (!move?.next) return move;
+        return {moves:[move],next:move.next};
+    }
+    const {board,head,waiting} = state;
+    const next = {board:board.slice(),head:head.slice(),waiting:waiting.slice()};
+    const gap = Math.ceil((data.rays.length+4)/8);
+    const moves = [];
+    for (const [area,index] of actions) {
+        const shot = area === 'queue' ? data.queues[index]?.[next.head[index]] : next.waiting[index];
+        if (!shot) return null;
+        if (area === 'queue') next.head[index]++;
+        else next.waiting[index] = null;
+        moves.push({shot,frames:[],left:shot.ammo,delay:moves.length*gap});
+    }
+    // 同じ時刻なら選択順。先行する駒が消した後の盤面で次の射線を判定する。
+    const path = [];
+    for (const ray of data.rays) {
+        if (path.at(-1)?.side !== ray.side) path.push(null);
+        path.push(ray);
+    }
+    for (let tick=0; tick<path.length+moves.at(-1).delay; tick++) {
+        for (const move of moves) {
+            const ray = path[tick-move.delay];
+            if (!ray || !move.left) continue;
+            const hit = streamHit(next.board,ray,move.shot.color);
+            if (hit >= 0) move.left--;
+            move.frames.push({ray,hit,left:move.left});
+        }
+    }
+    // 全員の帰着先を出発前に確保する。足りない場合は元の状態を変更しない。
+    for (const move of moves) {
+        move.returnSlot = move.left ? next.waiting.indexOf(null) : -1;
+        if (!move.left) continue;
+        if (move.returnSlot < 0) return {blocked:true};
+        next.waiting[move.returnSlot] = {...move.shot,ammo:move.left};
+    }
+    return {moves,next};
 }
 
 function streamCanProgress(data,state) {
@@ -168,71 +218,81 @@ function streamImpact(context,grid,cell,hit,side,shot) {
     };
 }
 
-async function animateStream(context,run,runner,grid,move,onHit,speed = 1) {
+async function animateStream(context,run,runners,grid,moves,onHit,speed = 1) {
     const {width,height} = context;
-    // マスを距離の単位にする。盤面からレーン中心までの15pxも両端に含める。
     const margin = 15 * width / grid.getBoundingClientRect().width;
-    const perimeter = 2*(width+height) + 8*margin;
-    const msPerCell = Math.min(95,1300/perimeter)/speed;
+    const perimeter = 2*(width+height)+4;
+    const msPerStep = Math.min(95,1300/perimeter)/speed;
     const impacts = [];
-    function advanceImpacts(now) {
-        let finished = 0;
-        for (const {start,draw} of impacts) {
+    const tracks = moves.map((move,i) => ({
+        runner:runners[i],move,index:0,center:1,sideIndex:0,start:move.delay ?? 0,done:false,
+    }));
+    let time = 0, previous = context.elapsed();
+    while (tracks.some(track=>!track.done) || impacts.length) {
+        const now = context.elapsed();
+        for (let i=impacts.length-1; i>=0; i--) {
+            const {start,draw} = impacts[i];
             const progress = Math.min(1,(now-start)*speed/150);
             draw(progress);
-            if (progress === 1) finished++;
+            if (progress === 1) impacts.splice(i,1);
         }
-        if (finished) impacts.splice(0,finished);
-    }
-    let index = 0;
-    runner.textContent = move.shot.ammo;
-    runner.hidden = false;
-    lap: for (const side of ['bottom','right','top','left']) {
-        runner.dataset.side = side;
-        // 画面座標は右と下が正。右辺は上へ、上辺は左へ進む。
-        const reverse = side === 'right' || side === 'top';
-        const length = (side === 'bottom' || side === 'top' ? width : height) + 2*margin;
-        let nextCenter = margin + .5;
-        let distance = 0;
-        let previous = context.elapsed();
-        for (;;) {
-            const progress = distance / length;
+        let nextCorner = Infinity;
+        for (const track of tracks) {
+            if (track.done) {
+                track.runner.hidden = true;
+                continue;
+            }
+            const {runner,move,start,sideIndex} = track;
+            if (time < start) {
+                nextCorner = Math.min(nextCorner,start);
+                continue;
+            }
+            const side = ['bottom','right','top','left'][sideIndex];
+            const count = sideIndex%2 ? height : width;
+            const distance = time-start;
+            const reverse = side === 'right' || side === 'top';
+            // 両端の1歩はレーンから最初のマスの中心まで。角は必ず描画する。
+            const edge = margin+.5;
+            const offset = distance < 1 ? distance*edge :
+                distance > count ? edge+count-1+(distance-count)*edge : edge+distance-1;
+            const progress = distance === count+1 ? 1 : offset/(count+2*margin);
+            runner.hidden = false;
+            runner.dataset.side = side;
             runner.style.setProperty('--progress',reverse ? 1-progress : progress);
-            // 辺の終点を必ず1フレーム描いてから、次の辺へ向きを変える。
-            await new Promise(requestAnimationFrame);
-            if (context.streamRun !== run) return;
-            if (!context.active) continue;
-            const now = context.elapsed();
-            advanceImpacts(now);
-            if (distance === length) break;
-            distance = Math.min(length,distance + Math.min(now-previous,32)/msPerCell);
-            previous = now;
-            // 大きな盤面では、1フレームで通過した複数マスを順に反映する。
-            while (distance >= nextCenter && move.frames[index]?.ray.side === side) {
-                const {hit,left} = move.frames[index++];
-                nextCenter++;
+            if (!distance && !sideIndex) runner.textContent = move.shot.ammo;
+            while (move.frames[track.index]?.ray.side === side && track.center <= distance) {
+                const {hit,left} = move.frames[track.index++];
+                track.center++;
                 if (hit < 0) continue;
                 const draw = onHit(hit,side,move.shot);
                 draw(0);
                 impacts.push({start:now,draw});
                 runner.textContent = left;
                 if (!left) {
-                    runner.hidden = true;
-                    break lap;
+                    track.done = runner.hidden = true;
+                    break;
                 }
             }
+            if (track.done) continue;
+            if (distance === count+1) {
+                track.start = time;
+                track.center = 1;
+                if (++track.sideIndex === 4) track.done = true;
+                else nextCorner = time;
+            } else nextCorner = Math.min(nextCorner,start+count+1);
         }
-    }
-    while (impacts.length) {
-        await new Promise(requestAnimationFrame);
-        if (context.streamRun !== run) return;
-        if (context.active) advanceImpacts(context.elapsed());
+        do {
+            await new Promise(requestAnimationFrame);
+            if (context.streamRun !== run) return;
+        } while (!context.active);
+        const current = context.elapsed();
+        time = Math.min(nextCorner,time+Math.min(current-previous,32)/msPerStep);
+        previous = current;
     }
 }
 
 function renderStream(context) {
     const {state,body} = context;
-    const showSymbols = boardSetting('showSymbols');
     const {grid,cells} = gameBoard(context,'色ブロックの盤面');
     grid.classList.add('stream-grid');
     if (Math.max(context.width,context.height) > 32) grid.classList.add('stream-many-cells');
@@ -269,43 +329,106 @@ function renderStream(context) {
         stage.append(direction);
     }
     stage.append(runner);
+    const viewport = document.createElement('div');
+    viewport.className = 'extra-board-window stream-viewport';
+    viewport.append(stage);
+    body.append(viewport,streamControls(context,{viewport,stage,runner,grid,cells}));
+}
+
+function streamControls(context,view) {
+    const {state,body} = context;
+    const {viewport,stage,runner,grid,cells} = view;
+    const showSymbols = boardSetting('showSymbols');
 
     const selection = document.createElement('div');
     selection.className = 'stream-selection';
     const inputs = [];
+    const limit = context.streamLimit ?? 1;
+    const selected = [];
+    const cancel = gameButton('選択解除',() => {
+        context.message('');
+        selection.replaceWith(streamControls(context,view));
+        body.querySelector('[aria-disabled="false"]')?.focus({preventScroll:true});
+    });
+    cancel.className = 'stream-cancel';
+    cancel.hidden = true;
     const launch = async (area,index) => {
-        if (context.streamRun || !state.board.some(Boolean)) return;
-        const move = streamMove(context,state,area,index);
-        if (move?.blocked) return context.message('待機枠がいっぱいです。弾を使い切る発射体か、待機中の発射体を選んでください。');
-        if (!move) return;
+        if (!context.active || context.streamRun || !state.board.some(Boolean)) return;
+        const repeat = selected.some(([a,i])=>a===area && i===index);
+        const actions = repeat ? selected : [...selected,[area,index]];
+        const batch = streamBatch(context,state,actions,limit);
+        if (batch?.blocked) return context.message('待機枠が足りません。弾を使い切る駒か待機中の駒を選んでください。');
+        if (!batch) return;
+        context.message('');
+        const feedback = selection.querySelector('.stream-feedback');
+        selection.querySelectorAll('.stream-returned').forEach(button=>button.classList.remove('stream-returned'));
+        if (!repeat && actions.length < limit) {
+            selected.push([area,index]);
+            const button = selection.querySelector('[data-focus="'+area+'-'+index+'"]');
+            button.dataset.order = selected.length;
+            button.setAttribute('aria-pressed','true');
+            feedback.textContent = selected.length+'個・再タップで出発';
+            cancel.hidden = false;
+            return;
+        }
+        cancel.hidden = true;
+        const {moves,next} = batch;
         const run = {};
         context.streamRun = run;
-        selection.querySelector('.stream-feedback').textContent = '';
-        selection.querySelector('.stream-returned')?.classList.remove('stream-returned');
+        feedback.textContent = limit > 1 ? moves.length+'個出発・帰着予定'+moves.filter(m=>m.returnSlot >= 0).length+'個' : '';
         context.advanceClock(false);
-        inputs.forEach(button => { button.setAttribute('aria-disabled','true'); });
-        context.message('');
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        gameColor(runner,context.problem,move.shot.color);
-        if (!reduced) {
+        inputs.forEach(button => {
+            button.setAttribute('aria-disabled','true');
+            delete button.dataset.order;
+            button.removeAttribute('aria-pressed');
+        });
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const runners = moves.map(({shot},i) => {
+                const token = i ? runner.cloneNode() : runner;
+                gameColor(token,context.problem,shot.color);
+                if (i) stage.append(token);
+                return token;
+            });
             const onHit = (hit,side,shot) => streamImpact(context,grid,cells[hit],hit,side,shot);
-            await animateStream(context,run,runner,grid,move,onHit,boardSetting('streamFast') ? 2 : 1);
+            await animateStream(context,run,runners,grid,moves,onHit,boardSetting('streamFast') ? 2 : 1);
             if (context.streamRun !== run) return;
+            runner.hidden = true;
+            runners.slice(1).forEach(token=>token.remove());
         }
         // 旧セーブの形式を保ち、取り消し用の盤面は蓄積しない。
         state.history = [];
-        Object.assign(state,move.next);
+        Object.assign(state,next);
         context.streamRun = null;
         const solved = !state.board.some(Boolean);
         if (solved) context.advanceClock(true);
         if (!solved && !streamCanProgress(context,state)) {
             context.message('進める手がありません。メニューから「最初からやり直す」を選んでください。');
         }
-        context.update();
+        // 最大1万マスの再生成を避け、命中したマスと操作欄だけを更新する。
+        const redraw = showSymbols !== boardSetting('showSymbols');
+        context.update({render:redraw});
+        if (!redraw) {
+            for (const move of moves) {
+                for (const {hit} of move.frames) {
+                    if (hit < 0) continue;
+                    const cell = cells[hit];
+                    setGameCell(cell,context,hit,0);
+                    cell.style.transform = '';
+                    cell.classList.remove('stream-pale');
+                    cell.classList.add('stream-blank');
+                }
+            }
+            const focus = document.activeElement?.dataset.focus;
+            const controls = streamControls(context,view);
+            selection.replaceWith(controls);
+            if (focus) controls.querySelector('[data-focus="'+focus+'"]')?.focus({preventScroll:true});
+        }
         if (solved) context.complete('クリア！',[gamePicture(context)]);
         else {
-            body.querySelector('.stream-feedback').textContent = streamFeedback(move);
-            if (move.returnSlot >= 0) {
+            const returned = moves.filter(move=>move.returnSlot >= 0);
+            body.querySelector('.stream-feedback').textContent = moves.length === 1 ? streamFeedback(moves[0]) :
+                (moves.length-returned.length)+'個使い切り・'+returned.length+'個帰着';
+            for (const move of returned) {
                 body.querySelector('[data-focus="waiting-'+move.returnSlot+'"]').classList.add('stream-returned');
             }
         }
@@ -318,7 +441,11 @@ function renderStream(context) {
             const feedback = document.createElement('span');
             feedback.className = 'stream-feedback';
             feedback.setAttribute('role','status');
-            heading.append(feedback);
+            if (limit > 1) {
+                heading.classList.add('stream-batch-label');
+                feedback.textContent = '最大'+limit+'個・再タップで出発';
+            }
+            heading.append(feedback,cancel);
         }
         const group = document.createElement('div');
         group.className = 'extra-tray stream-controls stream-controls-' + area;
@@ -355,9 +482,6 @@ function renderStream(context) {
     }
     row('待機枠','waiting',state.waiting);
     row('出発待ち','queue',context.queues.map((queue,i) => queue[state.head[i]]));
-    const viewport = document.createElement('div');
-    viewport.className = 'extra-board-window stream-viewport';
-    viewport.append(stage);
     if (Math.max(context.width,context.height) > 24) {
         const zoom = gameButton('',() => {
             context.streamDetail = !context.streamDetail;
@@ -371,7 +495,7 @@ function renderStream(context) {
         updateZoom();
         selection.append(zoom);
     }
-    body.append(viewport,selection);
+    return selection;
 }
 
 imageGames.set('color-stream',{
@@ -382,6 +506,7 @@ imageGames.set('color-stream',{
     colors:10,
     howTo:[
         '出発待ちの各列は上から順に最大3個表示します。一番上の大きなボタンか待機枠を押すと出発します。',
+        '設定で同時出発の上限を選べます。別の列や枠から上限まで選ぶか、選んだ駒をもう一度押すと出発します。選んだ順に少しずつ間を空けて進み、同時に狙うと先に出た駒が優先です。',
         '数字は残りの弾数です。色の記号を表示したときは、左が色の番号、右が弾数です。',
         '左下の赤い矢印から右に進み、右辺、上辺、左辺の順に回って市松模様の印に戻ります。',
         '発射体は正面の一番手前にあるブロックが同じ色なら、弾を1つ使って消します。',

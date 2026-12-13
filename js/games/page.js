@@ -215,6 +215,12 @@ function setupGamePlayHeader(context,clock,game) {
     const streamFast = byId('game-stream-fast');
     streamFast.closest('label').hidden = !game.streamSpeed;
     streamFast.onchange = () => saveBoardSetting('streamFast',streamFast.checked);
+    const streamLimit = byId('game-stream-limit');
+    streamLimit.closest('label').hidden = !game.streamSpeed;
+    streamLimit.onchange = () => {
+        context.streamLimit = Number(streamLimit.value);
+        if (!context.streamRun) context.update({persist:false});
+    };
     const pieceSound = byId('game-piece-sound');
     pieceSound.closest('label').hidden = !game.placementSound;
     const readout = byId('play-time');

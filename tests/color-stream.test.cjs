@@ -101,7 +101,7 @@ test('長方形のレーンを四隅まで進み、通過したマスだけを�
             if (!path.has(side)) path.set(side,[]);
             path.get(side).push(value);
         }}};
-        await game.animateStream(context,run,runner,grid,move,i=>progress=>{ if (progress === 0) hits.push(i); });
+        await game.animateStream(context,run,[runner],grid,[move],i=>progress=>{ if (progress === 0) hits.push(i); });
         assert.deepEqual(hits,Array.from(move.frames,frame=>frame.hit).filter(i=>i>=0));
         if (ammo === 2) {
             assert.deepEqual([...path.keys()],['bottom']);
@@ -223,7 +223,7 @@ test('2倍速でも通常と同じ順番で消去を完了し、停止中は演�
         const runner = {dataset:{},style:{setProperty(){}}};
         const grid = {getBoundingClientRect:()=>({width:300})};
         const hits = [];
-        await game.animateStream(context,run,runner,grid,move,i=>progress=>{
+        await game.animateStream(context,run,[runner],grid,[move],i=>progress=>{
             assert.ok(context.active);
             if (progress===1) hits.push(i);
         },speed);
@@ -234,4 +234,63 @@ test('2倍速でも通常と同じ順番で消去を完了し、停止中は演�
     assert.equal(normal.hits.length,10);
     assert.deepEqual(fast.hits,normal.hits);
     assert.ok(fast.time < normal.time*.65);
+});
+
+test('同時出発は上限を守り、最後の空き枠を二重に予約しない', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample(),api.game.sampleOptions());
+    const state = api.game.initial(data);
+    const pair = [['queue',0],['queue',2]];
+    assert.equal(api.streamBatch(data,state,pair,1),null);
+    assert.equal(api.streamBatch(data,state,[...pair,['queue',1]],2),null);
+    state.waiting.fill({color:1,ammo:4},0,4);
+    const original = JSON.stringify(state);
+    assert.equal(api.streamBatch(data,state,pair,2).blocked,true);
+    assert.equal(JSON.stringify(state),original);
+    const batch = api.streamBatch(data,state,[['queue',0],['queue',1]],2);
+    assert.equal(batch.moves[0].returnSlot,4);
+    assert.equal(batch.moves[1].returnSlot,-1);
+    assert.equal(batch.next.waiting.filter(Boolean).length,5);
+    const full = batch.next;
+    assert.equal(api.streamBatch(data,full,[['queue',2],['queue',3]],2).blocked,true);
+    const again = api.streamBatch(data,full,[['waiting',2],['queue',3]],2);
+    assert.equal(again.moves[0].returnSlot,2);
+    assert.equal(again.moves[1].returnSlot,-1);
+});
+
+test('同じ時刻に右と下から狙ったマスは先に出た駒だけが消す', () => {
+    const data = {
+        pixels:[2,2,1,2,2,2,2,1,1,1],rays:api.streamRays(2,5),
+        queues:[[{color:1,ammo:3}],[{color:1,ammo:1}],[],[]],
+    };
+    const state = api.game.initial(data);
+    const {moves,next} = api.streamBatch(data,state,[['queue',0],['queue',1]],2);
+    assert.equal(moves[0].frames[3].hit,7);
+    assert.equal(moves[1].frames[1].hit,-1);
+    const hits = moves.flatMap(move=>move.frames.map(frame=>frame.hit)).filter(i=>i>=0);
+    assert.deepEqual(Array.from(hits),[8,9,7,2]);
+    assert.equal(next.board.filter(Boolean).length,6);
+});
+
+test('3個ずつの出発でサンプルを解き、各回の保存と残弾を検証できる', () => {
+    const data = api.buildGameProblem(api.game,api.game.sample(),api.game.sampleOptions());
+    let state = api.game.initial(data);
+    for (const group of [[1,3,2],[4,1,3],[4,2],[2,1,3],[-1,-2,-3]]) {
+        const actions = group.map(i=>[i>0?'queue':'waiting',Math.abs(i)-1]);
+        const {moves,next} = api.streamBatch(data,state,actions,3);
+        const used = moves.reduce((n,m)=>n+m.shot.ammo-m.left,0);
+        assert.equal(state.board.filter(Boolean).length-next.board.filter(Boolean).length,used);
+        state = JSON.parse(JSON.stringify({...next,history:[]}));
+        assert.ok(api.game.valid(data,state));
+    }
+    assert.ok(state.board.every(color=>!color));
+    assert.ok(state.waiting.every(shot=>!shot));
+});
+
+test('最後の1マスに対して余分な弾を消費しない', () => {
+    const data = {pixels:[1],rays:api.streamRays(1,1),queues:[[{color:1,ammo:1}],[{color:1,ammo:1}],[],[]]};
+    const {moves,next} = api.streamBatch(data,api.game.initial(data),[['queue',0],['queue',1]],2);
+    assert.equal(next.board[0],0);
+    assert.equal(moves[0].left,0);
+    assert.equal(moves[1].left,1);
+    assert.equal(next.waiting[0].ammo,1);
 });
