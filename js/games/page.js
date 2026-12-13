@@ -212,6 +212,9 @@ function setupGamePlayHeader(context,clock,game) {
     const actions = byId('game-menu-actions');
     const opener = byId('game-menu-open');
     const setting = byId('game-show-symbols');
+    const streamFast = byId('game-stream-fast');
+    streamFast.closest('label').hidden = !game.streamSpeed;
+    streamFast.onchange = () => saveBoardSetting('streamFast',streamFast.checked);
     const pieceSound = byId('game-piece-sound');
     pieceSound.closest('label').hidden = !game.placementSound;
     const readout = byId('play-time');
@@ -248,6 +251,7 @@ function setupGamePlayHeader(context,clock,game) {
         menu.close();
         setting.checked = boardSetting('showSymbols');
         pieceSound.checked = boardSetting('pieceSound');
+        streamFast.checked = boardSetting('streamFast');
         options.showModal();
     });
     options.addEventListener('close',() => opener.focus({preventScroll:true}));
@@ -312,15 +316,17 @@ function setupGamePlayHeader(context,clock,game) {
     });
     pause.onclick = () => setPaused(!context.paused);
     pieceSound.onchange = () => saveBoardSetting('pieceSound',pieceSound.checked);
-    setting.onchange = () => { saveBoardSetting('showSymbols',setting.checked); context.update({persist:false}); };
+    setting.onchange = () => { saveBoardSetting('showSymbols',setting.checked); context.update({render:!context.streamRun,persist:false}); };
     window.addEventListener('storage',event => {
         if (event.key && event.key !== boardSettingsKey) return;
         delete boardSettings.showSymbols;
         delete boardSettings.pieceSound;
+        delete boardSettings.streamFast;
         loadBoardSettings();
         setting.checked = boardSetting('showSymbols');
         pieceSound.checked = boardSetting('pieceSound');
-        context.update({persist:false});
+        streamFast.checked = boardSetting('streamFast');
+        context.update({render:!context.streamRun,persist:false});
     });
     document.addEventListener('visibilitychange',() => {
         if (document.hidden) {

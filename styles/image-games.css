@@ -61,6 +61,13 @@
 .extra-page #game-result .dialog-heading h2,
 .extra-page #game-menu h2 { margin: 0; }
 
+#game-options:has(label:not([hidden]) #game-stream-fast) label:not([hidden]) {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    gap: .4rem;
+    margin: 0;
+}
 #game-result:has(.play-menu-actions) .extra-picture {
     max-height: max(4rem, 100dvh - 16rem);
     object-fit: contain;
@@ -104,7 +111,7 @@
     }
 }
 @media (max-height: 23rem) and (orientation: landscape) {
-    .stream-selection p { position: absolute; clip-path: inset(50%); }
+    .stream-selection p:not(.stream-waiting-label) { position: absolute; clip-path: inset(50%); }
     .stream-selection .stream-controls { margin: 0; }
 }
 .stream-viewport {
@@ -145,6 +152,23 @@
 .stream-grid .extra-cell:not(.stream-blank) {
     outline: 1px solid color-mix(in srgb, var(--cell-ink) 18%, transparent);
     outline-offset: -1px;
+}
+.stream-grid { position: relative; }
+.stream-dot {
+    position: absolute;
+    pointer-events: none;
+    width: .55rem;
+    height: .55rem;
+    border-radius: 50%;
+    background: var(--cell);
+    border: 1px solid var(--cell-ink);
+    transform: translate(-50%,-50%);
+}
+.stream-feedback { margin-inline-start: .75rem; font-size: .8rem; font-weight: 400; }
+.stream-column .stream-returned:not(:focus-visible) { outline: 2px solid var(--ui-rule-strong); outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+    .stream-returned { animation: stream-return .2s ease-out; }
+    @keyframes stream-return { from { transform: translateY(-4px) scale(.92); } }
 }
 .stream-start, .stream-finish {
     position: absolute;

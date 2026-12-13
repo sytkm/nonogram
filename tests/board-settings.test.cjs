@@ -95,3 +95,12 @@ test('数字を押したときの動作は旧盤面の設定を読み、切り�
     next.clueActions[1].onchange();
     assert.deepEqual(fixture(storage).clueActions.map(input => input.checked), [false, true]);
 });
+
+test('流れる色の2倍速は初期オフで、保存後も選択を保つ', () => {
+    let saved;
+    const storage = { getItem: () => saved, setItem: (key,value) => { saved = value; } };
+    const first = fixture(storage);
+    assert.equal(first.context.boardSetting('streamFast'),false);
+    first.context.saveBoardSetting('streamFast',true);
+    assert.equal(fixture(storage).context.boardSetting('streamFast'),true);
+});
