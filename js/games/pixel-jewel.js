@@ -266,13 +266,19 @@ function renderJewels(context) {
         const current = state.selection;
         if (current?.area === area && current.indices.includes(index)) {
             state.selection = null;
+            context.message('');
             context.update({persist:false});
             return;
         }
-        if (moveJewels(context,state,current,area,index)) {
+        const moved = moveJewels(context,state,current,area,index);
+        if (moved) {
             const solved = jewelSolved(context,state);
-            context.message(jewelCanContinue(context,state) || solved ? '' :
-                '移せるジュエルがありません。「最初からやり直す」で戻れます。');
+            const selected = current.indices.length;
+            if (!solved && !jewelCanContinue(context,state)) {
+                context.message('移せるジュエルがありません。「最初からやり直す」で戻れます。');
+            } else {
+                context.message(selected ? moved+'個移動・'+selected+'個選択中' : '');
+            }
             context.advanceClock(solved);
             context.update();
             if (solved) context.complete('クリア！',[gamePicture(context)]);
@@ -334,6 +340,7 @@ function renderJewels(context) {
     body.onkeydown = event => {
         if (!event.defaultPrevented && event.key === 'Escape' && state.selection) {
             state.selection = null;
+            context.message('');
             context.update({persist:false});
         }
     };
