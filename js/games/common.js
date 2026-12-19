@@ -183,7 +183,7 @@ function setupImageGameViewport(context,{grid,viewport,minimapCells,palette,comp
     viewport.addEventListener('scroll',minimap.updateViewport);
     function refreshViewport() {
         if (!viewport.clientWidth || !viewport.clientHeight) return;
-        if (allowSubpixelFit) boardView.refitIfFitted();
+        boardView.refitIfFitted();
         boardView.updateZoomButtons();
         minimap.updateViewport();
     }

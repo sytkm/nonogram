@@ -234,6 +234,7 @@ function renderJewels(context) {
     const focus = document.activeElement?.dataset.focus;
     const view = context.jewelView ?? makeView();
     function makeView() {
+        body.classList.add('jewel-layout');
         const {grid,cells} = gameBoard(context,'ジュエルの盤面');
         grid.classList.add('jewel-grid');
         const viewport = document.createElement('div');
