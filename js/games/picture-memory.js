@@ -86,6 +86,7 @@ function renderMemory(context) {
     };
     const paint = (cell,i) => {
         if (viewing || !state.views || state.ended) return;
+        if (state.painted[i] !== state.selected) context.message('');
         state.painted[i] = state.selected;
         setGameCell(cell,context,i,state.selected);
         context.update({render:false});
