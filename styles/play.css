@@ -111,6 +111,7 @@ body:not(:has(#play-actions:not([hidden]))) #board-notices { display: none; }
 .play-notices > p { margin: .25rem 0; font-size: .875rem; }
 .play-notices > p:empty { display: none; }
 
+#board-move-guidance,
 #hint-message,
 #conflict-message,
 #board-result {
@@ -118,6 +119,7 @@ body:not(:has(#play-actions:not([hidden]))) #board-notices { display: none; }
     font-size: 0.875rem;
 }
 
+#board-move-guidance:empty,
 #hint-message:empty,
 #conflict-message:empty,
 #board-result:empty,
