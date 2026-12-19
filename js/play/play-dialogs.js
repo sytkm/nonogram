@@ -92,6 +92,20 @@ function setupPlayGuide() {
 }
 
 
+// 最後のマスで指を離すと、同じタップのclickだけが結果画面に届くことがある。
+function guardClearResultClick(dialog) {
+    const guard = new AbortController();
+    const options = { capture: true, signal: guard.signal };
+    const release = () => guard.abort();
+    dialog.addEventListener('pointerdown', release, options);
+    dialog.addEventListener('close', release, options);
+    dialog.addEventListener('click', event => {
+        if (!event.detail) return; // キーボードや支援技術による起動は通す。
+        event.preventDefault();
+        event.stopPropagation();
+    }, options);
+}
+
 function showClearResult(opener, { title = 'クリア！', note = '', download = false, restart = false, mosaic = false, onReturn } = {}) {
     const dialog = document.getElementById('clear-result-dialog');
     if (dialog.open) return;
@@ -116,5 +130,6 @@ function showClearResult(opener, { title = 'クリア！', note = '', download =
         if (returningToMosaic) onReturn();
         else if (!dialog.open && opener.getClientRects().length) opener.focus({ preventScroll: true });
     }, { once: true });
+    guardClearResultClick(dialog);
     dialog.showModal();
 }
