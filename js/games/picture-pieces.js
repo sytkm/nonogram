@@ -394,7 +394,10 @@ function createPieceView(context) {
     body.onkeydown = event => { if (!event.defaultPrevented && event.key === 'Escape') select(null); };
 
     boardViewport = setupImageGameViewport(context,{grid,viewport,minimapCells,palette,allowSubpixelFit:true});
-    body.append(cursorStatus,count,tray,trayNavigation);
+    const shelf = document.createElement('div');
+    shelf.className = 'piece-shelf';
+    shelf.append(count,tray,trayNavigation);
+    body.append(cursorStatus,shelf);
 
     function startDrag(event,id,button,icon) {
         if (event.button !== 0 || !event.isPrimary || !context.active) return;
