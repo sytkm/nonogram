@@ -34,23 +34,30 @@ function showMemory(context) {
     if (context.memory || state.views >= 2 || state.ended) return;
     state.views++;
     context.advanceClock(false);
-    const deadline = context.elapsed() + state.seconds*1000;
+    let deadline;
     const hide = () => {
         clearMemoryTimer(context);
         context.update({persist:false});
         context.body.querySelector('.extra-cell')?.focus({preventScroll:true});
     };
     const tick = () => {
-        const left = Math.max(0,deadline-context.elapsed());
+        const left = deadline === undefined ? state.seconds*1000 : Math.max(0,deadline-context.elapsed());
         const timer = context.body.querySelector('[data-memory-timer]');
         if (timer) timer.textContent = '残り '+Math.ceil(left/1000)+'秒';
         if (left === 0) hide();
     };
-    context.memory = {hide, timer:setInterval(tick,100)};
+    const memory = {hide};
+    context.memory = memory;
     context.message('');
     context.update();
     tick();
     context.body.querySelector('.extra-cell')?.focus({preventScroll:true});
+    // マスの生成・保存・初回レイアウトが終わってから見本の時間を計る。
+    requestAnimationFrame(() => {
+        if (context.memory !== memory) return;
+        deadline = context.elapsed() + state.seconds*1000;
+        memory.timer = setInterval(tick,100);
+    });
 }
 
 function renderMemory(context) {
@@ -71,12 +78,6 @@ function renderMemory(context) {
         select.onchange = () => { state.seconds = Number(select.value); };
         choices.append(select);
         body.append(choices,gameButton('見本を見る',() => showMemory(context)));
-    }
-    if (viewing) {
-        const timer = document.createElement('p');
-        timer.dataset.memoryTimer = '';
-        timer.setAttribute('role','timer');
-        body.append(timer,gameButton('見本を隠す',context.memory.hide));
     }
     const {grid,cells} = gameBoard(context,viewing ? '覚える見本' : '入力した絵');
     const choose = color => {
@@ -99,7 +100,28 @@ function renderMemory(context) {
     win.className = 'extra-board-window';
     win.append(grid);
     body.append(win);
-    if (viewing || !state.views || state.ended) return;
+    if (viewing) {
+        win.classList.add('memory-preview');
+        grid.style.setProperty('--rows',context.height);
+        if (Math.max(context.width,context.height) > 32) grid.classList.add('memory-dense');
+        const actions = document.createElement('div');
+        actions.className = 'memory-controls';
+        const timer = document.createElement('p');
+        timer.dataset.memoryTimer = '';
+        timer.textContent = '残り '+state.seconds+'秒';
+        timer.setAttribute('role','timer');
+        actions.append(timer,gameButton('見本を隠す',context.memory.hide));
+        if (Math.max(context.width,context.height) > 12) {
+            const zoom = gameButton('拡大',() => {
+                const detail = win.classList.toggle('memory-detail');
+                zoom.textContent = detail ? '全体' : '拡大';
+            });
+            actions.append(zoom);
+        }
+        body.prepend(actions);
+        return;
+    }
+    if (!state.views || state.ended) return;
 
     const palette = document.createElement('div');
     palette.className = 'extra-tray memory-palette';
