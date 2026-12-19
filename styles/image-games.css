@@ -270,6 +270,20 @@
     background: #175caa22;
 }
 
+@media (orientation: landscape) and (min-width: 32rem) and (max-height: 34rem) {
+    .extra-page:has(.piece-shelf) .play-notices { block-size: 2rem; }
+    #game-body:has(.piece-shelf) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+        column-gap: 1rem;
+    }
+    #game-body:has(.piece-shelf) > .image-game-board-stage { grid-area: 1 / 1; }
+    #game-body:has(.piece-shelf) > .board-zoom { grid-area: 2 / 1; gap: .25rem; }
+    .piece-board-window { height: min(39dvh, calc(var(--game-rows) * 2.75rem + 2px)); margin-block-start: 0; }
+    .piece-shelf { grid-area: 1 / 2 / span 2; align-self: center; min-width: 0; }
+    .piece-shelf > p { margin-block: 0 .35rem; }
+}
+
 /* 見本を覚える間だけ、時計と操作欄以外の高さを見本に使う。 */
 .extra-page:has(#game-play:not([hidden]) .memory-preview) {
     display: flex;
