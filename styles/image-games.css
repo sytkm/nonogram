@@ -269,3 +269,60 @@
     outline: 2px solid #175caa;
     background: #175caa22;
 }
+
+/* 見本を覚える間だけ、時計と操作欄以外の高さを見本に使う。 */
+.extra-page:has(#game-play:not([hidden]) .memory-preview) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding-block: .5rem;
+}
+.extra-page:has(.memory-preview) .play-notices { block-size: auto; max-block-size: 3.4rem; }
+#game-play:has(.memory-preview) :is(#game-guide, #game-actions) { display: none; }
+#game-play:not([hidden]):has(.memory-preview),
+#game-body:has(.memory-preview) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+.memory-controls {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    justify-content: center;
+    padding-block: .5rem;
+}
+.memory-controls p { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.memory-preview {
+    container-type: size;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    max-height: none;
+    display: flex;
+}
+.memory-preview .extra-grid {
+    margin: auto;
+    flex: none;
+    min-width: 0;
+    --fit: min(100cqw, 100cqh * var(--columns) / var(--rows), var(--columns) * 3.25rem);
+    width: var(--fit);
+    font-size: min(.87rem, 64cqw / var(--columns), 64cqh / var(--rows));
+    aspect-ratio: var(--columns) / var(--rows);
+    grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+}
+.memory-preview .extra-cell {
+    min-height: 0;
+    aspect-ratio: auto;
+    font-size: inherit;
+    line-height: 1;
+}
+/* 極小マスでは罫線が絵を覆うため、全体表示のときだけ省く。 */
+.memory-preview:not(.memory-detail) .memory-dense .extra-cell { border: 0; }
+.memory-detail .extra-grid { width: max(var(--fit) * 1.5, var(--columns) * 1.75rem); }
+.memory-detail .extra-cell { font-size: .87rem; }
+@media (min-width: 32rem) and (orientation: landscape) {
+    #game-body:has(.memory-preview) { flex-direction: row-reverse; gap: .75rem; }
+    .memory-controls { flex-direction: column; align-items: stretch; text-align: center; }
+}
