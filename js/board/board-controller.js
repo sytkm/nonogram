@@ -1,5 +1,7 @@
 // 盤面への入力、ヒント、取り消し、一時停止を扱う。
 
+let moveGuidanceHandled = false;
+
 function setupBoard({
     answer, palette, blank, rowClues, columnClues, initialCellSize, clock, board,
     multiColor, onEdit, fixedSlashes, paletteControls, startWithColor = false, paintByNumber = false,
@@ -25,6 +27,7 @@ function setupBoard({
     const moveButton = document.getElementById('palette-move');
     const pickPaintedColor = document.getElementById('pick-painted-color');
     const instructions = document.getElementById('paint-instructions');
+    const moveGuidance = document.getElementById('board-move-guidance');
     const pauseButton = document.getElementById('pause-play');
     const pauseLabel = document.getElementById('pause-play-label');
     const pauseMessage = document.getElementById('pause-message');
@@ -343,6 +346,7 @@ function setupBoard({
     if (board.paused && !board.finished) togglePause();
 
     function setInputMode(mode) {
+        moveGuidance.textContent = '';
         stopStroke();
         touchPan.reset();
         inputMode = mode;
@@ -423,6 +427,7 @@ function setupBoard({
     }, boardView.pinch);
 
     paletteControls.onSelect(() => {
+        if (!paintByNumber) moveGuidanceHandled = true;
         setInputMode(configuredPaintMode());
         if (paintByNumber) {
             board.selectedColor = getSelectedColor();
@@ -449,8 +454,15 @@ function setupBoard({
     redo.onclick = () => moveHistory('redo');
     updateHistoryButtons();
     canvas.onclick = event => {
-        if (inputMode === 'move' || board.finished || board.paused || !event.detail || touchPan.suppressesClick()) return;
+        if (board.finished || board.paused || !event.detail || touchPan.suppressesClick()) return;
         const point = boardView.pointFor(event);
+        if (inputMode === 'move') {
+            if (!paintByNumber && !moveGuidanceHandled && event.button === 0 && boardCellAt(point, columns, rows)) {
+                moveGuidanceHandled = true;
+                moveGuidance.textContent = '塗るには、パレットの色を選んでください。';
+            }
+            return;
+        }
         const clue = boardClueAt(point, rowsOfClues, columnsOfClues);
         if (clue && clue.key === pressedClue) {
             if (inputMode === 'pick') {

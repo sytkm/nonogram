@@ -37,7 +37,7 @@
     <script defer src="js/board/board-minimap.js?v=minimap-navigation"></script>
     <script defer src="js/board/board-feedback.js"></script>
     <script defer src="js/board/board-sound.js?v=piece-click"></script>
-    <script defer src="js/board/board-controller.js?v=paint-by-number"></script>
+    <script defer src="js/board/board-controller.js?v=first-move-guidance"></script>
     <script defer src="js/play/play-dialogs.js?v=clear-touch"></script>
     <script defer src="js/play/puzzle-play.js?v=start-save"></script>
     <script defer src="js/play/paint-by-number-play.js?v=paint-background"></script>
@@ -49,7 +49,7 @@
     <script defer src="js/games/entries.js?v=stream-generation"></script>
     <script defer src="js/app.js?v=game-loading"></script>
     <link rel="stylesheet" href="styles/start.css?v=home-tap">
-    <link rel="stylesheet" href="styles/play.css?v=game-loading">
+    <link rel="stylesheet" href="styles/play.css?v=first-move-guidance">
     <link rel="stylesheet" href="styles/dialogs.css?v=image-crop">
     <link rel="stylesheet" href="styles/mosaic.css?v=puzzle-magazine">
     <script defer src="js/ui/dialog-dismiss.js?v=start-save"></script>
@@ -269,6 +269,7 @@
     </header>
     <div class="play-notices">
         <div id="board-notices">
+                <p id="board-move-guidance" role="status"></p>
                 <p id="hint-message" class="play-only" role="status"></p>
                 <p id="conflict-message" role="status"></p>
                 <p id="board-result" role="status"></p>
