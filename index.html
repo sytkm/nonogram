@@ -30,7 +30,7 @@
     <script defer src="js/ui/guide-tabs.js?v=preview-tabs"></script>
     <script defer src="js/puzzle/puzzle-rules.js?v=shared-clues"></script>
     <script defer src="js/board/board-gestures.js"></script>
-    <script defer src="js/board/board-palette.js?v=paint-by-number"></script>
+    <script defer src="js/board/board-palette.js?v=paint-color-remaining"></script>
     <script defer src="js/board/board-settings.js?v=stream-feedback"></script>
     <script defer src="js/board/board-renderer.js?v=paint-by-number"></script>
     <script defer src="js/board/board-viewport.js?v=minimap-navigation"></script>
@@ -624,7 +624,7 @@
             </div>
             <div id="fix-phone-under-menu" hidden>
                 <div id="palette-panel">
-                    <p class="palette-label" id="palette-label">塗る色</p>
+                    <p class="palette-label"><span id="palette-label">塗る色</span><span id="palette-color-remaining"></span></p>
                     <div id="palette-strip">
                         <button type="button" id="palette-prev" class="palette-step action-link" aria-label="前の色を表示" aria-controls="color-palette" hidden>‹</button>
                         <div id="color-palette" role="group" aria-labelledby="palette-label"></div>

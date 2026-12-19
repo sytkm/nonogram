@@ -38,6 +38,14 @@ function setupPaletteNavigation() {
 function drawUnderPalette(palette, usedColors, blank, initialColor, { numbered = false } = {}) {
     let selectedColor = initialColor;
     let onSelect = () => {};
+    let remainingByColor;
+    const remainingLabel = document.getElementById('palette-color-remaining');
+    remainingLabel.textContent = '';
+
+    function showRemaining() {
+        const count = remainingByColor?.[selectedColor];
+        remainingLabel.textContent = count ? '　'+selectedColor+'番・残り'+count+'マス' : '';
+    }
     const container = document.getElementById('color-palette');
     container.replaceChildren();
     const buttons = new Map([
@@ -51,6 +59,7 @@ function drawUnderPalette(palette, usedColors, blank, initialColor, { numbered =
         buttons.get(selectedColor)?.setAttribute('aria-pressed', 'false');
         button.setAttribute('aria-pressed', 'true');
         selectedColor = color;
+        showRemaining();
         onSelect();
         if (container.contains(button)) {
             // Move only the palette to reveal a color selected with a clue or the eyedropper.
@@ -100,6 +109,8 @@ function drawUnderPalette(palette, usedColors, blank, initialColor, { numbered =
     updatePaletteNavigation();
     return {
         updateRemaining(remaining) {
+            remainingByColor = remaining;
+            showRemaining();
             for (const [color, button] of buttons) {
                 if (color === blank || color < 0) continue;
                 button.disabled = remaining[color] === 0;
